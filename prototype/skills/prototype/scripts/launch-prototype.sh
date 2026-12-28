@@ -2,18 +2,21 @@
 # Installed into <project_root>/bin/ by the prototype plugin's setup.sh.
 # Edit the plugin copy (prototype/skills/prototype/scripts/), not the installed one.
 #
-# Shared launch logic for Firefox Smart Window prototypes.
+# Shared launch logic for Firefox prototypes built in a worktree, for Smart Window
+# or the classic window. Extensions use launch-extension.sh instead.
 #
-# Each worktree's run.command calls this with $WT_DIR (its own dir).
+# Each worktree's run.command calls this with $WT_DIR (its own dir) and its surface.
 # Responsibilities:
 #   - Verify golden profile exists (or print actionable error)
 #   - Clone golden into $WT_DIR/profile-default on first run (APFS COW when possible)
+#     and, for classic, drop the clone's saved session so a classic window opens
+#   - Turn Firefox Sync off in the clone (it stays signed in to the account)
 #   - Sound a warning if cookies look stale (>30 days old)
 #   - Pick a free Marionette port and write it to $WT_DIR/.marionette-port
 #   - Optionally run $WT_DIR/pre-launch.sh (for prototypes with side processes)
 #   - Launch Nightly.app from the worktree's obj dir
 #
-# Usage:  launch-prototype.sh <worktree-dir>
+# Usage:  launch-prototype.sh <worktree-dir> [smart-window|classic]     (default smart-window)
 #
 set -e
 
@@ -23,6 +26,11 @@ if [ -z "$WT_DIR" ] || [ ! -d "$WT_DIR" ]; then
   exit 1
 fi
 WT_DIR="$(cd "$WT_DIR" && pwd)"
+SURFACE="${2:-smart-window}"
+case "$SURFACE" in
+  smart-window|classic) ;;
+  *) echo "ERROR: surface must be smart-window or classic, not '$SURFACE'" >&2; exit 1 ;;
+esac
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 GOLDEN="$HOME/.firefox-prototype-golden"
@@ -55,6 +63,13 @@ if ! "$SCRIPT_DIR/verify-golden.sh" --quiet; then
   exit 1
 fi
 
+# A second copy can't use the same profile, and would overwrite the port file.
+RUNNING="$(pgrep -f -- "MacOS/firefox .*-profile $PROFILE( |$)" | head -1 || true)"
+if [ -n "$RUNNING" ]; then
+  echo "This prototype is already running (PID $RUNNING). Quit it first to start it again." >&2
+  exit 1
+fi
+
 if [ ! -d "$PROFILE" ]; then
   echo "First run for $(basename "$WT_DIR") — cloning golden profile..."
   if cp -cR "$GOLDEN" "$PROFILE" 2>/dev/null; then
@@ -63,6 +78,32 @@ if [ ! -d "$PROFILE" ]; then
     echo "  APFS clone unavailable (different volume?) — falling back to plain copy..."
     cp -R "$GOLDEN" "$PROFILE"
   fi
+  # Golden was last closed with a Smart Window open, and it restores its last
+  # session. Without a saved session Firefox opens a classic window. Later
+  # launches restore this prototype's own session, open tabs included.
+  if [ "$SURFACE" = classic ]; then
+    rm -rf "$PROFILE/sessionstore.jsonlz4" "$PROFILE/sessionstore-backups"
+  fi
+  # Golden is signed in to a real Firefox account. Keep the sign-in (Smart Window
+  # needs it) but turn Sync off, or whatever happens in this test profile reaches
+  # the real account: demo data gets added, cleared searches get deleted. Firefox
+  # doesn't load Sync without a username. The dead server address is a second
+  # lock, in case Sync is turned back on in this profile.
+  [ ! -f "$PROFILE/prefs.js" ] || sed -i '' '/^user_pref("services\.sync\.username"/d' "$PROFILE/prefs.js"
+  echo 'user_pref("identity.sync.tokenserver.uri", "http://127.0.0.1:9/prototype-sync-off");' >> "$PROFILE/user.js"
+  if grep -qs '^user_pref("services\.sync\.username"' "$PROFILE/prefs.js" "$PROFILE/user.js"; then
+    echo "ERROR: couldn't turn Sync off in $PROFILE. Not launching." >&2
+    rm -rf "$PROFILE"
+    exit 1
+  fi
+fi
+
+# Profiles cloned before Sync was turned off (v3.3) are left as they are.
+if grep -qs '^user_pref("services\.sync\.username"' "$PROFILE/prefs.js"; then
+  echo ""
+  echo "  ⚠  WARNING: this test profile syncs with your real Firefox account."
+  echo "     Bookmarks, history and searches you add or delete here change your real ones."
+  echo ""
 fi
 
 COOKIES="$PROFILE/cookies.sqlite"

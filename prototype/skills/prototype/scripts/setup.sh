@@ -42,7 +42,7 @@ MOZCONFIG_PATH="$HOME/.firefox-prototype-mozconfig"
 GOLDEN="$HOME/.firefox-prototype-golden"
 FF="$ROOT/firefox"
 BIN="$ROOT/bin"
-HELPERS="new-prototype.sh launch-prototype.sh seed-golden.sh verify-golden.sh proto-status.sh"
+HELPERS="new-prototype.sh launch-prototype.sh new-extension.sh launch-extension.sh seed-demo-data.py seed-golden.sh verify-golden.sh proto-status.sh"
 MARKER="by the prototype plugin's setup.sh"
 FIREFOX_URL="https://github.com/mozilla-firefox/firefox.git"
 AI_URL="https://github.com/Firefox-AI/firefox-prototypes.git"
@@ -217,6 +217,13 @@ if grep -qis '"figma' "$HOME/.claude.json" "$HOME/.claude/settings.json" "$HOME/
   ok "Figma MCP configured (optional)"
 else
   OPTIONAL+=("Figma MCP not found. Without it, design works from text only and can't read your Figma links. To add it: claude plugin install figma@claude-plugins-official")
+fi
+
+# --- web-ext (only for extension prototypes) ---------------------------------
+if command -v web-ext >/dev/null 2>&1; then
+  ok "web-ext (extension prototypes)"
+else
+  OPTIONAL+=("web-ext not found. Only extension prototypes need it: npm install --global web-ext")
 fi
 
 # --- report ------------------------------------------------------------------

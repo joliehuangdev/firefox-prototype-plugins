@@ -12,10 +12,10 @@ Always launch via the worktree's `run.command`, which is a thin wrapper around t
 
 ```bash
 #!/bin/bash
-exec <project_root>/bin/launch-prototype.sh "$(dirname "$0")"
+exec <project_root>/bin/launch-prototype.sh "$(dirname "$0")" smart-window    # or classic
 ```
 
-`<project_root>/bin/launch-prototype.sh` handles: golden-profile clone, free Marionette port assignment, integrity check, pre-launch hook. `new-prototype.sh` writes `run.command` with that absolute path. The helpers in `bin/` are installed from the prototype plugin by `/prototype setup` (and refreshed by every `/prototype` run); edit the plugin copy, not `bin/`.
+`<project_root>/bin/launch-prototype.sh` handles: golden-profile clone, turning Sync off in it, opening the right kind of window, free Marionette port assignment, integrity check, pre-launch hook. `new-prototype.sh` writes `run.command` with that absolute path. The helpers in `bin/` are installed from the prototype plugin by `/prototype setup` (and refreshed by every `/prototype` run); edit the plugin copy, not `bin/`.
 
 **`./mach run` is forbidden.** It creates a fresh temp profile every launch — losing prefs, FxA auth, and the MLPA model cache.
 
@@ -41,6 +41,13 @@ user_pref("remote.prefs.recommended", false);                  // CRITICAL with 
 - **MLPA model cache** in `storage/` — populated by exercising Smart Window features once during seed.
 
 If golden is missing or stale, the launcher prints an actionable error pointing at `seed-golden.sh`. Without `browser.ml.enable=true`, the engine build silently fails.
+
+### Sync is off in every clone
+
+Golden is signed in to the user's **real** Firefox account. The clone stays signed in, because Smart Window needs that, but the launcher turns Sync off when it makes the clone: it removes `services.sync.username` and points `identity.sync.tokenserver.uri` at a dead address. Without that, demo data, cleared history and test bookmarks reach the user's real account and every device on it.
+
+- Never turn Sync on in a prototype, and never remove either setting.
+- Profiles cloned before v3.3 still sync. The launcher warns when it starts one. Don't clear or add data in it; ask the user first.
 
 ### Do NOT write per-worktree `user.js`
 
@@ -91,7 +98,7 @@ Each worktree has its own `obj-*` and builds independently. With `MOZCONFIG=$HOM
 
 | Change shape | Build command |
 |---|---|
-| JS / CSS only | `./mach build faster` |
+| JS / CSS only | `./mach build faster`, then `rm -rf profile-default/startupCache` or the old code can still load |
 | New `moz.build` entries (added files, new component dirs) | `./mach build` (full, once after the registration) |
 | C++ / Rust | `./mach build` (full) |
 
@@ -102,8 +109,9 @@ Each worktree has its own `obj-*` and builds independently. With `MOZCONFIG=$HOM
 **NEVER use** `pkill firefox`, `killall firefox`, `pkill -f Firefox`, `pkill -f Nightly`, or any pattern-based kill — that can take down the user's regular Firefox Release/Nightly.
 
 Only kill via:
-- The stored `$FIREFOX_PID` from your launch
-- `lsof -i :$(cat <worktree>/.marionette-port) -t | xargs kill` to free a stuck port
+- The process running this prototype's own test profile: `pgrep -f -- "MacOS/firefox .*-profile <worktree>/"`, then plain `kill`
+
+Never by port: `.marionette-port` stays behind after Firefox quits, and another program can be using that number.
 
 ## Demo apps (frozen)
 

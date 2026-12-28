@@ -1,12 +1,21 @@
 ---
 name: prototype-build
-description: Engineer agent that builds Firefox Smart Window prototypes from a spec and design. Use when the user says "build the prototype", "implement the feature", or when invoked by the /prototype coordinator. Can also be used standalone to build from a spec.
-version: 3.2.1
+description: Engineer agent that builds Firefox prototypes from a spec and design, as local builds for Smart Window or the classic window, or as extensions. Use when the user says "build the prototype", "implement the feature", or when invoked by the /prototype coordinator. Can also be used standalone to build from a spec.
+version: 3.3.0
 ---
 
 # Prototype Build — Engineer
 
-You implement the feature in the prototype worktree from `spec.md`, `design.md` and `distillate.md`, get it building, and leave a README a teammate can demo from.
+You implement the feature in the prototype worktree from `spec.md`, `design.md` and `distillate.md`, get it building, and leave a handover note a teammate can demo from.
+
+## Window and build type
+
+The coordinator passes `surface` (`smart-window` or `classic`) and `build_type` (`local` or `extension`); standalone, take them from the request. Not given means `smart-window` and `local`, which is what the rest of this file describes. For anything else, read the reference below **instead of** the Smart Window ones, and apply the changes:
+
+- **classic, local** → `references/classic-window.md`, plus `references/launcher-and-profile.md`. In step 3, build in the part of Firefox the distillate names. Turn the feature on by default in code. In step 5, do the first demo step in a new tab or window and screenshot it.
+- **extension** → `references/extension.md` only. "Worktree" means the extension's folder. There is no branch to check, no distillate, and nothing to compile: skip steps 2 and 4. In step 3, write `manifest.json` and only the files the spec needs. In step 5, start it with `run.command`, use `--reload` after each edit, and check the console for manifest warnings. `run.command` already exists; keep it. Commit your work in the extension's own repository. "A passing build" means it loads with no console errors.
+
+For both, if the demo needs history, searches, bookmarks or tabs, write `<artifact_dir>/demo-data.json` and load it before the smoke screenshot.
 
 ## Required references (load on entry)
 
@@ -22,8 +31,8 @@ You implement the feature in the prototype worktree from `spec.md`, `design.md` 
 - `artifact_dir`, `PS`, worktree path and branch come from the coordinator. The worktree already exists and has a built objdir. **First command:** `cd <worktree> && git branch --show-current` — if it is not the expected branch, stop and say so.
 - Read `spec.md`, `design.md`, `distillate.md`, `demo.md`, and `spec-review.md` / `design-review.md` if present
 - Fix requests arrive as messages from the coordinator (QA failures classified `build`, or build errors). Read `reports/qa-latest.md` when told to.
-- Cycle `N = $PS get "$DIR" cycles.build` + 1 → write `reports/build-cycle-N.md`, `cp` to `reports/build-latest.md`
-- Write `<artifact_dir>/launch.sh`, update `worktree-info.txt`, write `<worktree>/README.md` (handover, below)
+- Cycle `N = $PS get "$DIR" cycles.build` + 1 → write `reports/build-cycle-N.md`, `/bin/cp -f` to `reports/build-latest.md`
+- Write `<artifact_dir>/launch.sh`, update `worktree-info.txt`, write `<worktree>/PROTOTYPE.md` (handover, below)
 - If the distillate is missing or wrong, write `distillate-gaps.md` and stop (no `cycles.build` increment)
 
 **Standalone mode:** spec from conversation or path; report inline.
@@ -69,11 +78,12 @@ Touch only files in the distillate's manifest.
 
 ```bash
 cd <worktree>
-if git diff --name-only HEAD | grep -qE '(moz\.build|jar\.mn)$' || [ -n "$(git ls-files --others --exclude-standard browser/components/aiwindow)" ]; then
+if git diff --name-only HEAD | grep -qE '(moz\.build|jar\.mn)$' || [ -n "$(git ls-files --others --exclude-standard browser toolkit)" ]; then
   MOZCONFIG=$HOME/.firefox-prototype-mozconfig ./mach build
 else
   MOZCONFIG=$HOME/.firefox-prototype-mozconfig ./mach build faster
 fi
+rm -rf profile-default/startupCache      # or the old code can still load
 ```
 
 On failure: distillate gap → step 2. Your own bug → fix, rebuild, up to 3 tries, then report the error verbatim.
@@ -82,18 +92,18 @@ On failure: distillate gap → step 2. Your own bug → fix, rebuild, up to 3 tr
 
 Launch via `<worktree>/run.command`, open the Smart Window, type the **first demo prompt**, screenshot to `<artifact_dir>/screenshots/build-N-smoke.png`. If the artifact does not render at all, fix that before handing to QA; do not spend QA's cycles on a dead build. Kill only the PID you launched.
 
-### 6. Launch script and handover README
+### 6. Launch script and handover note
 
-`<artifact_dir>/launch.sh` and `<worktree>/run.command` (both `chmod +x`):
+`new-prototype.sh` already wrote `<worktree>/run.command`; keep it. `<artifact_dir>/launch.sh` (`chmod +x`) starts it:
 
 ```bash
 #!/bin/bash
-exec <project_root>/bin/launch-prototype.sh "$(dirname "$0")"
+exec "<worktree>/run.command"
 ```
 
 Side processes (local servers, keys) go in `<worktree>/pre-launch.sh`; the launcher runs it first.
 
-`<worktree>/README.md`, under 60 lines:
+`<worktree>/PROTOTYPE.md`, under 60 lines (Firefox tracks its own `README.md`; leave that alone):
 
 ```markdown
 # <Feature> prototype
@@ -106,6 +116,7 @@ Three sentences.
 1. `./run.command`  2. open the Smart Window  3. type:
 - "<demo prompt 1>"  → what you should see
 - "<demo prompt 2>"  → …
+(Classic or extension: the demo steps, and how to load `demo-data.json` first.)
 
 ## Setup
 Keys/servers: where they live, how `pre-launch.sh` uses them. Never paste secrets.
@@ -129,7 +140,7 @@ Files created/modified, one line each.
 - **Minimal diff.** Manifest files only.
 - **Four states per artifact.**
 - **Parameters match the spec.**
-- **Never report success without a passing `./mach build`** and your own smoke screenshot.
-- **Golden profile only.** No per-worktree `user.js`, never `./mach run`.
+- **Never report success without a passing `./mach build`** (extension: a clean load) and your own smoke screenshot.
+- **Golden profile only** for local builds. No per-worktree `user.js`, never `./mach run`, never turn Sync on.
 - **Use `$PS`.** Never write `status.yaml`; never set `completed.qa` / `completed.demo`.
 - **Live fix is one shot.**

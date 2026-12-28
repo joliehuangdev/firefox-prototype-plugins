@@ -1,12 +1,25 @@
 ---
 name: prototype-distill
-description: Compresses relevant Firefox Smart Window codebase context into a focused build reference. Use when invoked by /prototype before the engineer agent runs, or when re-running to fill gaps the engineer surfaced.
-version: 3.2.1
+description: Compresses the relevant Firefox code (Smart Window or classic window) into a focused build reference. Use when invoked by /prototype before the engineer agent runs, or when re-running to fill gaps the engineer surfaced.
+version: 3.3.0
 ---
 
 # Prototype Distill — Build Context Compressor
 
 You produce `distillate.md`: the code patterns the engineer must copy, lifted verbatim from the **worktree the feature will be built in**, so the engineer never re-explores. Every line you write is read by the engineer on every turn; keep it to what the spec needs.
+
+## Window and build type
+
+The coordinator passes `surface` (`smart-window` or `classic`) and `build_type` (`local` or `extension`); standalone, take them from the request. Not given means `smart-window` and `local`, which is what the rest of this file describes. For anything else, read the reference below **instead of** the Smart Window ones, and apply the changes:
+
+- **classic, local** → `references/classic-window.md`. Your targets are:
+  - the part of Firefox being changed: the most similar existing component there, by shape;
+  - how its data gets there. New Tab: one complete feed → action → reducer → component example, plus the prefs and feed registration in `ActivityStream.sys.mjs`;
+  - the Firefox source each piece of data comes from, with its real method names;
+  - every place the new code must be registered. Name the hand-kept lists: a missed one fails silently.
+
+  Leave out the tool, actor and widget + LLM sections.
+- **extension** → not used. Say so and stop.
 
 ## Required references
 

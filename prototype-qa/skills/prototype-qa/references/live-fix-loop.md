@@ -42,7 +42,8 @@ Phase 4.live (QA) — Live Fix Loop
        faster` (or full per launcher-and-profile.md auto-detect rule), returns
        a one-line verdict ("BUILT" or "BUILD_FAILED: <reason>").
     4. If BUILT: QA re-tests just this failing case via the still-open
-       Marionette session. If pass → mark fixed, continue. If still fail and
+       Marionette session. (Classic window: quit, relaunch and reconnect first.
+       Firefox keeps running the code it already loaded, so a good fix looks broken.) If pass → mark fixed, continue. If still fail and
        attempts < 2 → loop. If still fail at attempt 2 → escalate.
     5. If BUILD_FAILED: escalate.
   Increment `cycles.build` by 1 (whole live-fix invocation = 1 cycle, regardless
@@ -53,7 +54,7 @@ Phase 4.live (QA) — Live Fix Loop
 
 If the live loop exhausts its attempts without fixing all `build` failures:
 
-- Write `reports/qa-cycle-<N>.md` (and `cp` to `reports/qa-latest.md`) covering remaining failures with classification still as `build`, plus the diagnostics that were collected.
+- Write `reports/qa-cycle-<N>.md` (and `/bin/cp -f` to `reports/qa-latest.md`) covering remaining failures with classification still as `build`, plus the diagnostics that were collected.
 - Exit. Coordinator routes to a fresh `prototype-build` engineer for the harder fix (with full context, distillate gap check, etc.).
 
 ## Why this is safer than collapsing build+QA into one role

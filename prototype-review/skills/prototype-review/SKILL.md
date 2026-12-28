@@ -1,7 +1,7 @@
 ---
 name: prototype-review
-description: Adversarial review agent for Firefox Smart Window prototype specs and designs. Use when invoked by the /prototype coordinator to gate spec or design before build. Standalone use is fine for reviewing any spec/design markdown.
-version: 3.2.1
+description: Adversarial review agent for Firefox prototype specs and designs, in Smart Window, the classic window or an extension. Use when invoked by the /prototype coordinator to gate spec or design before build. Standalone use is fine for reviewing any spec/design markdown.
+version: 3.3.0
 ---
 
 # Prototype Review — Adversarial Reviewer
@@ -16,7 +16,7 @@ You evaluate the artifact, not the intent. You did not see the conversation that
 
 **Spec review** (called after /prototype-spec):
 
-- Read `idea.md`, `spec.md`, `status.yaml` (for `scope`)
+- Read `idea.md`, `spec.md`, `status.yaml` (for `scope`, `surface`, `build_type`)
 - Write `spec-review.md`
 
 **Spec+design review** (called after /prototype-design):
@@ -52,9 +52,15 @@ For new-feature: zero findings is a failure mode of the reviewer, not the spec. 
 5. **Smart Window integration realism.** Tab references, split layout, conversationState semantics. Persistence assumptions, LLM commentary without LLM context.
 6. **Hidden assumptions.** Anything the user must validate but the PM treated as fact (auth, API availability, rate limits, freshness, locale).
 
+**When `surface` is `classic` or `build_type` is `extension`,** use these instead of 2, 3 and 5 (a missing value means Smart Window, local):
+
+- **2. Data completeness.** Every source named, with how it is read, how it stays up to date, how many items and in what order. "Shows history" is not buildable.
+- **3. Data has a place, every UI part has data.** And the spec says what demo data must exist.
+- **5. Can it be built this way?** An extension can't edit Firefox's own New Tab page, menus or toolbar, read saved searches, or use Firefox's tab grouping code: any of these is a BLOCKER. For a local build: does the spec assume the page can read browser data directly?
+
 ### Design review dimensions (in addition to spec dimensions if both reviewed)
 
-7. **400px Smart Window fitness.** Every state at 400px. Survives at 300px. Fixed widths, side-by-side layouts >360px, horizontal scroll-strips that don't degrade.
+7. **Width fitness.** Smart Window: every state at 400px, survives at 300px. New Tab: 1440, 1024 and 700px. Sidebar panel: 200 and 400px. Fixed widths, side-by-side layouts >360px, horizontal scroll-strips that don't degrade.
 8. **State completeness.** Loading, loaded, error, empty all defined? Are empty/error states genuinely useful?
 9. **Token discipline.** Tokens (`--text-color`, `--space-medium`, `--border-radius-medium`) or raw hex/px? Raw values for one-offs (hero numbers, intra-component gaps) are fine; raw values for colors and section spacing are not.
 10. **Existing-pattern reuse vs invention.** Does the design name an existing component to mirror? If invents new layout primitives, are they justified?

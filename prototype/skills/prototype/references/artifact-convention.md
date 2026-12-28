@@ -12,7 +12,8 @@ This makes the pipeline **resumable** (a stalled prototype 3 days later picks up
 <project_root>/_prototype/<YYYY-MM-DD>-<feature-slug>/     # project_root defaults to ~/FirefoxPrototype
 ├── status.yaml                  # phase, scope, cycle counts, blockers
 ├── idea.md                      # raw user idea (verbatim; scoping notes appended for new-feature)
-├── demo.md                      # the 2-3 demo prompts from intake — QA's bar
+├── demo.md                      # the 2-3 demo prompts or steps from intake — QA's bar
+├── demo-data.json               # optional: made-up history, searches, bookmarks, tabs for the demo
 ├── brief-source.txt             # optional: path/URL of an existing brief (spec condenses it)
 ├── design-figma-source.txt      # optional: user's Figma URL (design transcribes it)
 ├── risk-probe.md                # new-feature with external dependency: GO / NO-GO before spec
@@ -35,7 +36,7 @@ This makes the pipeline **resumable** (a stalled prototype 3 days later picks up
 │   ├── cycle-1-test-1.png
 │   └── ...
 ├── launch.sh                    # generated launcher (chmod +x)
-├── README.md                    # handover copied from <worktree>/README.md at finish
+├── PROTOTYPE.md                 # handover copied from <worktree>/PROTOTYPE.md at finish
 └── worktree-info.txt            # worktree path + branch (written by the coordinator at init)
 ```
 
@@ -45,7 +46,7 @@ The directory root path is **the single argument every sub-skill receives**. Int
 
 ### Latest-pointer convention
 
-For multi-cycle artifacts (build reports, QA reports), each cycle is written as `reports/<kind>-cycle-<N>.md` and **also** copied (`cp`, not symlink) to `reports/<kind>-latest.md`. Consumers always read `*-latest.md`. The `cycle-N` archive survives audits; the `latest` pointer is a read shortcut. Use `cp` because symlinks break when `_prototype/` is moved or copied (e.g., for sharing).
+For multi-cycle artifacts (build reports, QA reports), each cycle is written as `reports/<kind>-cycle-<N>.md` and **also** copied (`cp`, not symlink) to `reports/<kind>-latest.md`. Consumers always read `*-latest.md`. The `cycle-N` archive survives audits; the `latest` pointer is a read shortcut. Use `/bin/cp -f` (some shells alias `cp` to ask before overwriting, which hangs an agent), not a symlink, because symlinks break when `_prototype/` is moved or copied (e.g., for sharing).
 
 ### Cycle counter as source of truth
 
@@ -74,10 +75,14 @@ updated: 2026-04-24T17:45:00Z
 # scope drives routing
 scope: tweak | new-widget | new-feature
 
-# pipeline phase — coordinator owns this
+# where it goes and how it's built (missing in runs before v3.3: smart-window, local)
+surface: smart-window | classic
+build_type: local | extension      # extension: worktree.path is the extension's folder
+
+# pipeline phase — see the write rules below
 phase: idea | spec | design | distill | build | qa | done | blocked
 
-# completion flags per phase — coordinator owns these
+# completion flags per phase — see the write rules below
 completed:
   brainstorm: false
   spec: false
@@ -124,8 +129,8 @@ last_actor: prototype-build
 
 ### Read/write rules (enforced via `proto-status.sh`)
 
-- **Coordinator** writes: `phase`, all `completed.*` flags, `caps.*`, `blocked_on` (clears after user input).
-- **Sub-skills** write: `last_actor`, their own `cycles.<layer>`, their own `completed.<phase>` (excluding `completed.qa`).
+- **Coordinator** writes: `phase` `done` and `blocked`, `completed.demo`, `completed.qa`, `caps.*`, `blocked_on` (clears after user input).
+- **Sub-skills** write what their prompt's `$PS` command says: `last_actor`, their own `phase`, `cycles.<layer>` and `completed.<phase>` (never `completed.demo` or `completed.qa`).
 - **`completed.qa: true`** is exclusively the coordinator's flag — set only after triaging the latest QA report shows all PASS.
 - **`updated`** is auto-stamped by `proto-status.sh set` (don't pass it explicitly unless overriding).
 

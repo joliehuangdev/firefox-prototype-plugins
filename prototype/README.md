@@ -2,7 +2,7 @@
 
 Part of the `/prototype` family. Install all seven plugins with the two commands in the [main README](../README.md#installation), then run `/prototype setup`.
 
-Coordinator for the Firefox Smart Window prototype pipeline.
+Coordinator for the Firefox prototype pipeline: Smart Window or classic window, as a local build or (classic only) an extension.
 
 ## Setup
 
@@ -10,20 +10,20 @@ Coordinator for the Firefox Smart Window prototype pipeline.
 
 ## Flow
 
-1. **Intake**, one question at a time: scope (tweak / new widget / new feature), the 2–3 demo prompts, existing inputs (brief, Figma, branch), setup needs (where keys live), time budget.
-2. **Init**: artifact dir `<project_root>/_prototype/<date>-<slug>/`, worktree via `bin/new-prototype.sh <slug> [base]`, first `./mach build` in the background.
+1. **Intake**, one question at a time: window, build type (it recommends one), scope (tweak / new widget / new feature), the 2–3 demo prompts or steps, existing inputs (brief, Figma, branch), setup needs (where keys live), time budget.
+2. **Init**: artifact dir `<project_root>/_prototype/<date>-<slug>/`, worktree via `bin/new-prototype.sh <slug> [base]`, first `./mach build` in the background. Extensions get a folder from `bin/new-extension.sh <slug>` instead, and no build.
 3. **Tweak**: the coordinator edits, builds, smokes and finishes itself. No agents.
 4. **Risk probe** (new feature with an external dependency): one 45-min agent tries the riskiest thing on the existing build. NO-GO stops the run.
 5. **Spec** → **spec review ‖ design ‖ distill** → **design review**, each with a size limit; one trim request max.
 6. **Build**: one engineer in the worktree; kept alive and messaged for fixes.
 7. **QA**: smoke, then every demo prompt live, then ≤5 more. Live fix loop for `build` failures, capped per demo prompt.
-8. **Triage** by class with caps, re-test only failures, then **handover**: README in the worktree, run command, offer to push the branch (and `/push-to-demo`, if you have that separate skill).
+8. **Triage** by class with caps, re-test only failures, then **handover**: `PROTOTYPE.md` in the worktree, run command, offer to push the branch (and `/push-to-demo`, if you have that separate skill).
 
 After every phase: `[phase] 9 min · 147k tokens · total 23/90 min`. At the budget, it stops and asks.
 
 ## State
 
-`status.yaml` is mutated only through `proto-status.sh` (`init`, `set`, `get`, `check-cap <layer>`, `note`). The coordinator owns `phase`, `completed.*` (including `completed.demo`), `caps.*`; sub-skills set their own `cycles.*` and `last_actor`. See `skills/prototype/references/artifact-convention.md`.
+`status.yaml` is mutated only through `proto-status.sh` (`init`, `set`, `get`, `check-cap <layer>`, `note`). Sub-skills set their own phase, completion flag and counters; only the coordinator sets `completed.demo`, `completed.qa`, `caps.*`, and `phase` to `done` or `blocked`. See `skills/prototype/references/artifact-convention.md`.
 
 ## Resume
 

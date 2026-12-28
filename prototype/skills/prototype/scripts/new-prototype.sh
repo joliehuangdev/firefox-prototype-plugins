@@ -2,11 +2,12 @@
 # Installed into <project_root>/bin/ by the prototype plugin's setup.sh.
 # Edit the plugin copy (prototype/skills/prototype/scripts/), not the installed one.
 #
-# Create a new Firefox Smart Window prototype worktree.
+# Create a new Firefox prototype worktree, for Smart Window or the classic window.
 #
-# Usage: new-prototype.sh <prototype-name> [base-ref]
+# Usage: new-prototype.sh <prototype-name> [base-ref] [smart-window|classic]
 # Example: new-prototype.sh assistant-tab-grouper            # branches from ai/main
 #          new-prototype.sh my-feature-v2 my-feature        # branches from an existing branch
+#          new-prototype.sh newtab-open-tabs origin/main classic
 #
 # What this does:
 #   1. Creates a new branch from <base-ref> (default ai/main)
@@ -28,13 +29,18 @@ MAIN_REPO="$PROJECT_DIR/firefox"
 WORKTREE_DIR="$PROJECT_DIR/worktrees"
 
 if [ -z "$1" ]; then
-  echo "Usage: new-prototype.sh <prototype-name> [base-ref]"
+  echo "Usage: new-prototype.sh <prototype-name> [base-ref] [smart-window|classic]"
   echo "Example: new-prototype.sh assistant-tab-grouper"
   exit 1
 fi
 
 NAME="$1"
 BASE="${2:-ai/main}"
+SURFACE="${3:-smart-window}"
+case "$SURFACE" in
+  smart-window|classic) ;;
+  *) echo "Error: surface must be smart-window or classic, not '$SURFACE'" >&2; exit 1 ;;
+esac
 WORKTREE_PATH="$WORKTREE_DIR/$NAME"
 
 if [ -d "$WORKTREE_PATH" ]; then
@@ -63,6 +69,7 @@ fi
 echo "Creating prototype: $NAME"
 echo "  Branch: $NAME (from $BASE)"
 echo "  Path:   $WORKTREE_PATH"
+echo "  Window: $SURFACE"
 echo ""
 
 if ! git -C "$MAIN_REPO" rev-parse --verify -q "$BASE" >/dev/null; then
@@ -72,11 +79,18 @@ fi
 mkdir -p "$WORKTREE_DIR"
 git -C "$MAIN_REPO" worktree add -b "$NAME" "$WORKTREE_PATH" "$BASE"
 
+# Keep the test profile (it holds a signed-in account) and launch files out of git.
+EXCLUDE="$(git -C "$MAIN_REPO" rev-parse --path-format=absolute --git-common-dir)/info/exclude"
+mkdir -p "$(dirname "$EXCLUDE")"
+for entry in profile-default/ run.command .marionette-port; do
+  grep -qxF "$entry" "$EXCLUDE" 2>/dev/null || echo "$entry" >> "$EXCLUDE"
+done
+
 cat > "$WORKTREE_PATH/run.command" <<SCRIPT
 #!/bin/bash
 # Thin wrapper. All launch logic lives in launch-prototype.sh
 # so updates only need to be made once.
-exec "$SCRIPT_DIR/launch-prototype.sh" "\$(dirname "\$0")"
+exec "$SCRIPT_DIR/launch-prototype.sh" "\$(dirname "\$0")" $SURFACE
 SCRIPT
 chmod +x "$WORKTREE_PATH/run.command"
 

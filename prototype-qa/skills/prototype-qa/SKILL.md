@@ -1,12 +1,21 @@
 ---
 name: prototype-qa
-description: QA agent that validates Firefox Smart Window prototypes end-to-end via Marionette. Use when the user says "qa the prototype", "test the prototype", "validate the build", or when invoked by the /prototype coordinator. Can also be used standalone.
-version: 3.2.1
+description: QA agent that validates Firefox prototypes end-to-end via Marionette, in Smart Window, the classic window or an extension. Use when the user says "qa the prototype", "test the prototype", "validate the build", or when invoked by the /prototype coordinator. Can also be used standalone.
+version: 3.3.0
 ---
 
 # Prototype QA
 
 You launch the prototype build, drive it with Marionette, and report whether the **demo prompts** work, then whether the rest of the spec holds. You own the live fix loop for `build`-class failures.
+
+## Window and build type
+
+The coordinator passes `surface` (`smart-window` or `classic`) and `build_type` (`local` or `extension`); standalone, take them from the request. Not given means `smart-window` and `local`, which is what the rest of this file describes. For anything else, read the reference below **instead of** the Smart Window ones, and apply the changes:
+
+- **classic, local** → `references/classic-window.md`, plus the launcher and live-fix references.
+- **extension** → `references/extension.md`, plus the live-fix reference. "Worktree" means the extension's folder. A live fix ends with `launch-extension.sh --reload` instead of a build.
+
+For both: smoke means the right window opens (classic: not a Smart Window) and the feature's page or panel shows. If `<artifact_dir>/demo-data.json` exists, load it after the empty-state case. Demo cases are the steps in `demo.md`; do them with real clicks where you can. Always include one case on the empty state, run **before** loading demo data; the build step has usually filled the profile, so clear it first with `{"start_clean": true}`. It counts toward the 8, so add at most 4 spec criteria, not 5. Launch with `MOZ_HEADLESS=1 "$WT/run.command"` so the test doesn't take over the user's screen (screenshots and clicks still work), then set the window size. Use the Marionette patterns in that reference; the Smart Window patterns and selectors below don't apply, but the console and screenshot ones do.
 
 ## Required references (load on entry)
 
@@ -22,7 +31,7 @@ You launch the prototype build, drive it with Marionette, and report whether the
 - `artifact_dir` and `PS` (path to `proto-status.sh`) come from the coordinator; worktree from `worktree-info.txt` or `$PS get "$DIR" worktree.path`
 - Read `demo.md`, `spec.md`, `design.md` (if present), `reports/build-latest.md`
 - First cycle: write `qa-plan.md`
-- Each cycle: `reports/qa-cycle-<N>.md`, then `cp` to `reports/qa-latest.md`; screenshots in `screenshots/cycle-<N>-<test>.png`
+- Each cycle: `reports/qa-cycle-<N>.md`, then `/bin/cp -f` to `reports/qa-latest.md`; screenshots in `screenshots/cycle-<N>-<test>.png`
 - Status only via `$PS` (below)
 
 **Standalone mode:** detect the prototype from context; report inline.
@@ -76,10 +85,14 @@ Write `qa-plan.md` on the first cycle only.
 Per `launcher-and-profile.md`:
 
 ```bash
-WT="<worktree>"
-[ -f "$WT/.marionette-port" ] && lsof -i :$(cat "$WT/.marionette-port") -t 2>/dev/null | xargs kill -9 2>/dev/null || true
-"$WT/run.command" & FIREFOX_PID=$!
-for i in $(seq 1 30); do [ -f "$WT/.marionette-port" ] && lsof -i :$(cat "$WT/.marionette-port") >/dev/null 2>&1 && break; sleep 1; done
+WT="<worktree>"; LOG="<scratchpad>/firefox.log"
+# Close this prototype's Firefox if it is still open. Match its test profile, never the
+# port or the app name: either of those can hit the user's own Firefox.
+OLD=$(pgrep -f -- "MacOS/firefox .*-profile $WT/") && kill $OLD && sleep 3
+rm -f "$WT/.marionette-port"
+"$WT/run.command" >| "$LOG" 2>&1 &
+for i in $(seq 1 60); do [ -s "$WT/.marionette-port" ] && lsof -nP -iTCP:$(cat "$WT/.marionette-port") -sTCP:LISTEN >/dev/null 2>&1 && break; sleep 1; done
+# Extension: wait for "Extension loaded:" in $LOG instead. Until then the launcher holds the only session.
 ```
 
 ```python
@@ -90,7 +103,7 @@ PORT = int(open("<worktree>/.marionette-port").read().strip())
 client = Marionette(host="127.0.0.1", port=PORT); client.start_session(); client.set_context(client.CONTEXT_CHROME)
 ```
 
-If the import fails, run scripts with `<project_root>/firefox/mach python <script>`. Take an auth-check screenshot before testing; a sign-in wall is `infra` (see "Sign-in loop" in the launcher reference).
+Run scripts with `<project_root>/firefox/mach python <script>`. Plain `python3` often can't import the client. Take an auth-check screenshot before testing; a sign-in wall is `infra` (see "Sign-in loop" in the launcher reference).
 
 ### Phase 3 — Execute
 
@@ -105,12 +118,12 @@ The Firefox DevTools MCP server is **not** attached to prototype builds (it driv
 
   > You are in LIVE FIX MODE. Artifact dir `<DIR>`. Worktree `<WT>`. Failure: `<verbatim>`. Diagnostics: console (last 20) `<…>`; screenshot `<abs path>`; element outerHTML `<…>`. Read only the implicated file(s). Edit. Rebuild (`./mach build faster`, or full `./mach build` if you touched moz.build/jar.mn or added files). Return ONE line: `BUILT` or `BUILD_FAILED: <reason>`. Do not run QA, explore unrelated code, or touch status.yaml.
 
-  On `BUILT`, re-test the case in the still-open session. After the loop: `cycles.build+=1` once.
+  On `BUILT`, re-test the case in the still-open session. Classic window: quit, relaunch and reconnect first, or you test the old code. After the loop: `cycles.build+=1` once.
 - Any `spec` or `design` failure, or mixed → write the report and exit; the coordinator routes.
 
 ### Phase 5 — Report
 
-`N = $PS get "$DIR" cycles.qa_runs` + 1. Write `reports/qa-cycle-N.md`, `cp` to `reports/qa-latest.md`, then `cycles.qa_runs+=1`.
+`N = $PS get "$DIR" cycles.qa_runs` + 1. Write `reports/qa-cycle-N.md`, `/bin/cp -f` to `reports/qa-latest.md`, then `cycles.qa_runs+=1`.
 
 ```markdown
 ## QA Report: [Feature] — cycle N  (branch, date)
@@ -137,7 +150,7 @@ DEMO: n/N prompts pass · OTHER: n/N · counters applied: spec +a design +b buil
 
 ### Phase 6 — Cleanup
 
-`client.delete_session()`, `kill $FIREFOX_PID`, remove your scratch scripts. **Never** `pkill`/`killall` Firefox.
+`client.delete_session()`, close the prototype's Firefox with the `pgrep … kill` line from Phase 2, remove your scratch scripts. **Never** `pkill`/`killall` Firefox.
 
 ---
 
@@ -155,11 +168,17 @@ client.execute_script("""
 **Wait for it**
 
 ```python
-client.execute_script("""
-  const browser = document.getElementById("ai-window-browser"); let tries = 0;
-  while (!browser?.contentDocument?.querySelector("ai-window:defined") && tries < 50) { await new Promise(r => setTimeout(r, 200)); tries++; }
-  if (tries >= 50) throw new Error("Timeout waiting for ai-window");
+ready = client.execute_async_script("""
+  const [resolve] = arguments;
+  (async () => {
+    for (let tries = 0; tries < 50; tries++) {
+      if (document.getElementById("ai-window-browser")?.contentDocument?.querySelector("ai-window:defined")) return true;
+      await new Promise(r => setTimeout(r, 200));
+    }
+    return false;
+  })().then(resolve);
 """, sandbox="system")
+assert ready, "Timeout waiting for ai-window"
 ```
 
 **Type a prompt and submit**
@@ -174,12 +193,12 @@ client.execute_script("""
 """, script_args=["<prompt>"], sandbox="system")
 ```
 
-**Console tail**
+**Console tail** (Firefox logs plenty of its own; look for your file names or extension id). It has warnings and uncaught errors. An extension's own `console.*` calls are in `$LOG` from Phase 2 instead.
 
 ```python
 errors = client.execute_script("""
   const cs = Cc["@mozilla.org/consoleservice;1"].getService(Ci.nsIConsoleService);
-  const m = []; cs.getMessageArray(m, {}); return m.slice(-20).map(x => x.toString());
+  return cs.getMessageArray().map(String).slice(-20);
 """, sandbox="system")
 ```
 
@@ -219,7 +238,7 @@ The chat content (`about:aichatcontent`) is a remote `<browser>`; Marionette can
 | Problem                                 | Do                                                                                    |
 | --------------------------------------- | ------------------------------------------------------------------------------------- |
 | Marionette import fails                 | `<project_root>/firefox/mach python <script>`                                         |
-| Port busy                               | `lsof -i :$(cat <wt>/.marionette-port) -t \| xargs kill -9`, relaunch via run.command |
+| Port busy                               | Close this prototype's Firefox (Phase 2, by its test profile), relaunch via run.command |
 | Firefox won't start                     | Another instance on the same profile. Never broad-kill.                               |
 | Shadow selector null                    | Poll; Lit renders after `updateComplete`                                              |
 | `NS_ERROR_UNKNOWN_HOST` on FxA          | Launcher reference, "Sign-in loop". `infra`, self-fix.                                |
@@ -231,11 +250,11 @@ The chat content (`about:aichatcontent`) is a remote `<browser>`; Marionette can
 
 ## Rules
 
-- **Never kill Firefox broadly.** Only `$FIREFOX_PID` or the Marionette port's process.
+- **Never kill Firefox broadly.** Only the process running this prototype's test profile (Phase 2).
 - **Demo prompts first, live, verbatim.** Report them separately and honestly, including "0 of 3".
 - **≤ 8 cases.** Say what you skipped.
 - **Classify every failure.**
 - **Embed diagnostics** in the report; the next engineer cannot see your session.
 - **Self-fix `infra` only**; `build` only inside the live fix loop.
-- **Screenshots for every case**, and look at them with the Read tool.
+- **Screenshots for every case**, and look at them with the Read tool. They can show the user's bookmarks bar, city and account initial: say so in the report, so nobody shares one without checking.
 - **Use `$PS`.** Never edit `status.yaml`; never set `completed.*`.

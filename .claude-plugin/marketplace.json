@@ -1,6 +1,6 @@
 {
   "name": "firefox-prototype-plugins",
-  "description": "Claude Code plugins for Firefox Smart Window prototyping",
+  "description": "Claude Code plugins for Firefox prototyping",
   "owner": {
     "name": "joliehuang"
   },
@@ -49,7 +49,7 @@
     },
     {
       "name": "prototype-distill",
-      "description": "Compresses Firefox Smart Window codebase context into a focused build reference",
+      "description": "Compresses Firefox codebase context into a focused build reference",
       "source": "./prototype-distill",
       "category": "development"
     },

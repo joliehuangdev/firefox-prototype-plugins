@@ -1,6 +1,13 @@
 # Firefox Prototype Plugins
 
-Claude Code plugins that take a Firefox Smart Window idea to a demoable, QA'd build in a git worktree. Start with `/prototype`.
+Claude Code plugins that take a Firefox idea to a demoable, QA'd prototype. Start with `/prototype`.
+
+It asks where the idea goes and how to build it:
+
+| | Local Firefox build | Extension |
+|---|---|---|
+| **Smart Window** | Yes | No |
+| **Classic window** | Yes: New Tab, sidebar, tabs, toolbar, menus | Yes: its own New Tab page, sidebar, toolbar button, menu items |
 
 ## What's included
 
@@ -11,7 +18,7 @@ Claude Code plugins that take a Firefox Smart Window idea to a demoable, QA'd bu
 | `prototype-review` | `/prototype-review` | Adversarial review of spec and design (≤80 lines) |
 | `prototype-design` | `/prototype-design` | UX: transcribes your Figma if you have one, otherwise a ≤120-line UI spec |
 | `prototype-distill` | `/prototype-distill` | Lifts the code patterns the engineer must copy, from the worktree |
-| `prototype-build` | `/prototype-build` | Engineer: builds in the worktree, smokes the first demo prompt, writes the handover README |
+| `prototype-build` | `/prototype-build` | Engineer: builds in the worktree, smokes the first demo prompt, writes the handover note |
 | `prototype-qa` | `/prototype-qa` | QA: demo prompts first and live, then ≤5 more cases; live fix loop for build bugs |
 | `brainstorm` | `/brainstorm` | Standalone ideation (the coordinator scopes inline) |
 | `qa-extension` | `/qa-extension` | Standalone Firefox extension QA |
@@ -19,13 +26,13 @@ Claude Code plugins that take a Firefox Smart Window idea to a demoable, QA'd bu
 ## Pipeline
 
 ```text
-Intake (scope, demo prompts, inputs, keys, budget)
-  → worktree + background build
+Intake (window, build type, scope, demo, inputs, keys, budget)
+  → worktree + background build, or an extension folder
   → [risk probe, new-feature with external dependency]
   → spec → [spec review ‖ design ‖ distill] → design review
   → build (one engineer, kept alive for fixes)
   → QA: smoke → demo prompts live → ≤5 more
-  → triage by class (spec/design/build/infra) with caps → handover README
+  → triage by class (spec/design/build/infra) with caps → handover note
 ```
 
 Tweaks skip all agents: the coordinator edits, builds and smokes in the worktree itself.
@@ -40,9 +47,11 @@ What changed in v3.1, and why (learned from two v3.0 runs in Oct 2026):
 - **Progress line after every phase** (minutes, tokens, budget) and a hard stop at the budget.
 - **Provided Figma is transcribed, not redesigned**; Figma generation is opt-in.
 - **Distill and build read the worktree**, not the main checkout (branch bases differ).
-- **Handover README** in the worktree: what it does, prompts to try, setup, limits.
+- **Handover note** (`PROTOTYPE.md`) in the worktree: what it does, prompts to try, setup, limits.
 
 v3.2 makes the plugins run on any machine: no hardcoded paths, the helper scripts ship inside the `prototype` plugin, and `/prototype setup` prepares a new machine.
+
+v3.3 adds the classic window and extensions. It also turns Firefox Sync off in new test profiles: they stay signed in to your account, but nothing you do in a prototype reaches your real data. Prototypes made with an earlier version still sync, and warn you when they start.
 
 ## Installation
 
@@ -88,6 +97,7 @@ Standalone: `/prototype-spec`, `/prototype-review`, `/prototype-design`, `/proto
 - macOS with the Xcode Command Line Tools (git, python3).
 - Disk: about 10 GB for the Firefox checkout, plus about 5 GB per prototype worktree (source, build output and its test profile).
 - A Firefox Account for the golden profile.
+- For extension prototypes: Firefox Nightly, Developer Edition or Firefox in `/Applications`.
 - Figma MCP only if you want designs read from or written to Figma.
 
 ## Developing these plugins
