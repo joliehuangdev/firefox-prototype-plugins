@@ -53,6 +53,8 @@ v3.2 makes the plugins run on any machine: no hardcoded paths, the helper script
 
 v3.3 adds the classic window and extensions. It also turns Firefox Sync off in new test profiles: they stay signed in to your account, but nothing you do in a prototype reaches your real data. Prototypes made with an earlier version still sync, and warn you when they start.
 
+v3.4 opens local builds in a normal Firefox when you start `run.command`. Before, they always opened in the mode Claude uses for testing, which websites can detect: Google blocked every search. Claude now starts its own copy with `run.command --test`. Extensions still open in test mode, because that is how they get loaded. Prototypes made with an earlier version keep opening in test mode.
+
 ## Installation
 
 Two commands, then restart Claude Code:

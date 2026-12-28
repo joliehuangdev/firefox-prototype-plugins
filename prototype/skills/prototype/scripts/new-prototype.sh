@@ -14,6 +14,8 @@
 #   2. Sets up a worktree in <project_root>/worktrees/<prototype-name>/
 #   3. Drops a run.command that delegates to launch-prototype.sh
 #      (which handles golden-profile cloning, free Marionette port, etc.)
+#      Double-clicked, it opens a normal Firefox. run.command --test opens one an
+#      agent can drive.
 #
 # <project_root> is the parent of the bin/ directory this script lives in.
 #
@@ -90,7 +92,8 @@ cat > "$WORKTREE_PATH/run.command" <<SCRIPT
 #!/bin/bash
 # Thin wrapper. All launch logic lives in launch-prototype.sh
 # so updates only need to be made once.
-exec "$SCRIPT_DIR/launch-prototype.sh" "\$(dirname "\$0")" $SURFACE
+# Opens a normal Firefox. "run.command --test" opens one an agent can drive.
+exec "$SCRIPT_DIR/launch-prototype.sh" "\$(dirname "\$0")" $SURFACE "\${1:---normal}"
 SCRIPT
 chmod +x "$WORKTREE_PATH/run.command"
 
@@ -101,4 +104,5 @@ echo "  MOZCONFIG=\$HOME/.firefox-prototype-mozconfig ./mach build   # artifact 
 echo "  open run.command     # double-click to launch (or ./run.command)"
 echo ""
 echo "First launch will clone the golden profile into profile-default/."
-echo "Marionette port will be auto-assigned and written to .marionette-port."
+echo "run.command opens a normal Firefox. For testing: ./run.command --test"
+echo "(the Marionette port is written to .marionette-port)."

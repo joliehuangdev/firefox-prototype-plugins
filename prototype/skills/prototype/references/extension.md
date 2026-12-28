@@ -71,6 +71,8 @@ Extensions can't use Firefox's design tokens. Copy the values you need from `<pr
 
 It uses an installed Firefox (Nightly first) with its own profile in `.test-profile/`, never the user's own. It is not signed in to anything. The add-on is temporary, so it doesn't need signing and is loaded again at each launch. A reload closes the sidebar and leaves open pages on the old code, so open them again.
 
+An extension always runs in test mode, because that is how the add-on gets loaded. Websites can tell: Google answers every search with its "unusual traffic" page. That is not a bug in the extension. Don't solve the check and don't hide test mode; confirm that the right search address opened. To demo web searches, the user can load the extension by hand in an ordinary Firefox from `about:debugging` (Load Temporary Add-on).
+
 There is no build step to report mistakes: after every load, check the console ("Console tail" in the QA skill) for your extension's id.
 
 ## Demo data

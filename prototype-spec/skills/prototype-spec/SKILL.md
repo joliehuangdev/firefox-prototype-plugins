@@ -1,7 +1,7 @@
 ---
 name: prototype-spec
 description: PM agent that generates a structured prototype spec for Firefox features, in Smart Window, the classic window or an extension. Use when the user says "write a spec", "prototype spec", or when invoked by the /prototype coordinator. Can also be used standalone for spec drafting.
-version: 3.3.0
+version: 3.4.0
 ---
 
 # Prototype Spec — PM Agent

@@ -9,7 +9,7 @@ prototype that is running from <code-dir>. It only talks to the port in
 <code-dir>/.marionette-port, which launch-prototype.sh and launch-extension.sh
 write for the test profiles they start.
 
-Usage (the prototype must be running):
+Usage (the prototype must be running in test mode: run.command --test):
     <project_root>/firefox/mach python <project_root>/bin/seed-demo-data.py <code-dir> <demo-data.json>
 
 demo-data.json (every key is optional):
@@ -190,7 +190,10 @@ def main():
     code_dir, data_path = sys.argv[1:]
     port_file = os.path.join(code_dir, ".marionette-port")
     if not os.path.exists(port_file):
-        print(f"No {port_file}. Start the prototype with run.command first.", file=sys.stderr)
+        print(
+            f"No {port_file}. Quit the prototype if it is open, then start it in test mode: run.command --test",
+            file=sys.stderr,
+        )
         return 1
     with open(data_path, encoding="utf-8") as f:
         data = json.load(f)

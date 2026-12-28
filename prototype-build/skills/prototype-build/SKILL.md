@@ -1,7 +1,7 @@
 ---
 name: prototype-build
 description: Engineer agent that builds Firefox prototypes from a spec and design, as local builds for Smart Window or the classic window, or as extensions. Use when the user says "build the prototype", "implement the feature", or when invoked by the /prototype coordinator. Can also be used standalone to build from a spec.
-version: 3.3.0
+version: 3.4.0
 ---
 
 # Prototype Build — Engineer
@@ -90,11 +90,11 @@ On failure: distillate gap → step 2. Your own bug → fix, rebuild, up to 3 tr
 
 ### 5. Smoke it yourself
 
-Launch via `<worktree>/run.command`, open the Smart Window, type the **first demo prompt**, screenshot to `<artifact_dir>/screenshots/build-N-smoke.png`. If the artifact does not render at all, fix that before handing to QA; do not spend QA's cycles on a dead build. Kill only the PID you launched.
+Launch via `<worktree>/run.command --test` (without `--test` it opens a normal Firefox you can't drive), open the Smart Window, type the **first demo prompt**, screenshot to `<artifact_dir>/screenshots/build-N-smoke.png`. If the artifact does not render at all, fix that before handing to QA; do not spend QA's cycles on a dead build. Kill only the PID you launched, and don't leave it open.
 
 ### 6. Launch script and handover note
 
-`new-prototype.sh` already wrote `<worktree>/run.command`; keep it. `<artifact_dir>/launch.sh` (`chmod +x`) starts it:
+`new-prototype.sh` already wrote `<worktree>/run.command`, which opens a normal Firefox for the user; keep it. `<artifact_dir>/launch.sh` (`chmod +x`) starts it:
 
 ```bash
 #!/bin/bash
@@ -116,7 +116,7 @@ Three sentences.
 1. `./run.command`  2. open the Smart Window  3. type:
 - "<demo prompt 1>"  → what you should see
 - "<demo prompt 2>"  → …
-(Classic or extension: the demo steps, and how to load `demo-data.json` first.)
+(Classic or extension: the demo steps. If there is a `demo-data.json`, say it is already loaded, and how to reload it: quit, `./run.command --test`, run the full `seed-demo-data.py` command in a second Terminal window, quit, `./run.command`. Recent searches only show for 3 days, so a demo that uses them needs a reload first.)
 
 ## Setup
 Keys/servers: where they live, how `pre-launch.sh` uses them. Never paste secrets.

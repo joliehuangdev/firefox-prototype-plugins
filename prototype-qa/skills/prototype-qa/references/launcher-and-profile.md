@@ -12,10 +12,24 @@ Always launch via the worktree's `run.command`, which is a thin wrapper around t
 
 ```bash
 #!/bin/bash
-exec <project_root>/bin/launch-prototype.sh "$(dirname "$0")" smart-window    # or classic
+exec <project_root>/bin/launch-prototype.sh "$(dirname "$0")" smart-window "${1:---normal}"    # or classic
 ```
 
-`<project_root>/bin/launch-prototype.sh` handles: golden-profile clone, turning Sync off in it, opening the right kind of window, free Marionette port assignment, integrity check, pre-launch hook. `new-prototype.sh` writes `run.command` with that absolute path. The helpers in `bin/` are installed from the prototype plugin by `/prototype setup` (and refreshed by every `/prototype` run); edit the plugin copy, not `bin/`.
+### Two modes
+
+| Mode | Start it with | For |
+|---|---|---|
+| Normal | `run.command`, or a double-click | The user, and every demo |
+| Test | `run.command --test` | You: smoke checks, QA, loading demo data |
+
+- **Marionette only works in test mode**, and only if Firefox was started in it. To change mode, quit and start again. Both modes use the same test profile, so demo data loaded in test mode is there in normal mode.
+- **Quit your test-mode Firefox when you finish.** The user's `run.command` won't start while it is open.
+- **Websites can tell test mode apart** (`navigator.webdriver` is true). Google answers every search with its "unusual traffic" page. That is not a prototype bug. Don't solve the check and don't hide test mode. Confirm that the right search address opened, then list the step as "check by hand in normal mode". If the address is already `google.com/sorry/index`, the search is in its `continue` part.
+- **Prototypes made before v3.4** always start in test mode, with or without `--test`. If the user wants normal mode there, replace the last line of `run.command` with the one above, keeping its window (`smart-window` if none is given).
+
+### What the launcher does
+
+`<project_root>/bin/launch-prototype.sh` handles: golden-profile clone, turning Sync off in it, opening the right kind of window, free Marionette port assignment (test mode), integrity check, pre-launch hook. `new-prototype.sh` writes `run.command` with that absolute path. The helpers in `bin/` are installed from the prototype plugin by `/prototype setup` (and refreshed by every `/prototype` run); edit the plugin copy, not `bin/`.
 
 **`./mach run` is forbidden.** It creates a fresh temp profile every launch — losing prefs, FxA auth, and the MLPA model cache.
 
@@ -55,12 +69,14 @@ Golden is the single source of truth for prefs. `launch-prototype.sh` clones; ne
 
 ## Marionette port
 
-The launcher picks a free port and writes it to `<worktree>/.marionette-port`. Read that file — never hardcode 2828.
+In test mode the launcher picks a free port and writes it to `<worktree>/.marionette-port`. Read that file — never hardcode 2828. No file means the prototype was last started in normal mode.
 
 ```bash
 WT="<worktree-path>"
 PORT=$(cat "$WT/.marionette-port")
 ```
+
+Firefox takes one Marionette session at a time. Call `client.delete_session()` before you run `seed-demo-data.py`, or the script hangs. Then connect again.
 
 Demos (frozen builds, no `run.command`) use port 2828 by historical convention.
 
@@ -68,7 +84,7 @@ Demos (frozen builds, no `run.command`) use port 2828 by historical convention.
 
 **Symptom:** repeated `error POSTing /oauth/token: NS_ERROR_UNKNOWN_HOST`, MLEngine 401s, auth wall in the chat. Looks like an FxA / OAuth / network problem.
 
-**Cause:** `launch-prototype.sh` passes `-marionette`, which activates `remote/shared/RecommendedPreferences.sys.mjs`. That module injects ~112 hermetic-test prefs at startup, including:
+**Cause:** in test mode `launch-prototype.sh` passes `-marionette`, which activates `remote/shared/RecommendedPreferences.sys.mjs`. That module injects ~112 hermetic-test prefs at startup, including:
 
 ```
 identity.fxaccounts.auth.uri = "https://{server}/dummy/fxa"
@@ -90,7 +106,7 @@ Literal `{server}` is unresolvable; everything FxA-touching fails. Marionette se
    ```bash
    sed -i '' -E '/\{server\}|%\(server\)s|remote-settings-dummy|"network\.connectivity-service\.enabled"|"network\.manage-offline-status"|"network\.sntp\.pools"|"remote\.prefs\.recommended\.applied"|"services\.settings\.server"/d' prefs.js
    ```
-4. Relaunch via `run.command` and re-test.
+4. Relaunch via `run.command --test` and re-test.
 
 ## Building from a worktree
 
@@ -109,7 +125,9 @@ Each worktree has its own `obj-*` and builds independently. With `MOZCONFIG=$HOM
 **NEVER use** `pkill firefox`, `killall firefox`, `pkill -f Firefox`, `pkill -f Nightly`, or any pattern-based kill — that can take down the user's regular Firefox Release/Nightly.
 
 Only kill via:
-- The process running this prototype's own test profile: `pgrep -f -- "MacOS/firefox .*-profile <worktree>/"`, then plain `kill`
+- The test-mode process running this prototype's own test profile: `pgrep -f -- "MacOS/firefox .*-profile <worktree>/.* -marionette"`, then plain `kill`
+
+A process on that profile without `-marionette` is a window the user opened themselves. Ask them to quit it; never kill it.
 
 Never by port: `.marionette-port` stays behind after Firefox quits, and another program can be using that number.
 

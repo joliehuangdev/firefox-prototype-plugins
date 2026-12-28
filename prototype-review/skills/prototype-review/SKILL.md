@@ -1,7 +1,7 @@
 ---
 name: prototype-review
 description: Adversarial review agent for Firefox prototype specs and designs, in Smart Window, the classic window or an extension. Use when invoked by the /prototype coordinator to gate spec or design before build. Standalone use is fine for reviewing any spec/design markdown.
-version: 3.3.0
+version: 3.4.0
 ---
 
 # Prototype Review — Adversarial Reviewer

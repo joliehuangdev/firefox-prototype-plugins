@@ -1,7 +1,7 @@
 ---
 name: prototype
 description: Use when the user says "prototype", "build a prototype", "let's prototype", or has a Firefox idea they want turned into a working prototype end-to-end, in Smart Window or the classic window (New Tab, sidebar, tabs, toolbar, menus), as a local Firefox build or a browser extension. Also use with "resume prototype" to continue a stalled run, and with "prototype setup" to set up a new machine.
-version: 3.3.0
+version: 3.4.0
 ---
 
 # Prototype Pipeline Coordinator
@@ -142,7 +142,7 @@ Tell the user the artifact dir and worktree. Print the first progress line.
 
 ### Tweak path (no sub-agents)
 
-For scope=tweak you do the work yourself in `$WT`: write a 10-line `plan.md` (files, change, how you'll verify), make the edit, build and launch as `launcher-and-profile.md` says (extensions: `extension.md`), run the demo through Marionette (patterns in the QA skill, `classic-window.md` or `extension.md`), screenshot to `screenshots/`, write `reports/build-cycle-1.md`. Set `phase=done completed.build=true completed.demo=true completed.qa=true`. Go to Step 9. Spawn the QA agent only if the user asks for a full pass.
+For scope=tweak you do the work yourself in `$WT`: write a 10-line `plan.md` (files, change, how you'll verify), make the edit, build and launch in test mode as `launcher-and-profile.md` says (extensions: `extension.md`), run the demo through Marionette (patterns in the QA skill, `classic-window.md` or `extension.md`), screenshot to `screenshots/`, write `reports/build-cycle-1.md`. Set `phase=done completed.build=true completed.demo=true completed.qa=true` (a demo step only a person can check: `completed.demo=false`, as in Step 9). Go to Step 9. Spawn the QA agent only if the user asks for a full pass.
 
 ---
 
@@ -249,10 +249,11 @@ Agent(general-purpose, "QA")
 Read `reports/qa-latest.md`.
 
 - All demo prompts pass → `$PS set "$DIR" completed.demo=true`. All tests pass → also `completed.qa=true phase=done`.
+- Demo steps marked `BY HAND` are not failures, so don't route them. If everything else passes → `completed.qa=true phase=done`, but leave `completed.demo=false`: ask the user to do those steps in normal mode, and set it to `true` when they say it worked.
 - Otherwise group failures by class and route, highest layer first: `spec` → spec agent, `design` → designer, `build` → engineer (all via `SendMessage` to the existing agent; respawn only if it is gone). `$PS check-cap` before each. Then re-run QA (`SendMessage` the QA agent: "re-test only the failed cases").
 - A cap reached with the **demo** still failing → `phase=blocked`, tell the user exactly which demo prompt fails and why, and offer: raise the cap, change the demo prompt, or accept as partial (`completed.demo=false`, `phase=done`). Never mark the demo passing because offline tests pass.
 
-**Handover.** Copy `<WT>/PROTOTYPE.md` to `<DIR>/PROTOTYPE.md`. Report in this order: the demo prompts and whether each passed; how to run (`<WT>/run.command`); artifact dir and branch; cycles by layer; anything deferred. Extension: offer to make a zip others can load (`extension.md`, Sharing it), and stop there. Local build: offer, as separate questions: push the branch to `ai` (`git -C <WT> push ai <branch>`; needs write access to Firefox-AI/firefox-prototypes), and `/push-to-demo` only if that skill is installed (it is not part of these plugins).
+**Handover.** Copy `<WT>/PROTOTYPE.md` to `<DIR>/PROTOTYPE.md`. Quit any test-mode Firefox still open on this prototype, or `run.command` won't start. Report in this order: the demo prompts and whether each passed; the steps QA left to check by hand; how to run (`<WT>/run.command`, a normal Firefox); artifact dir and branch; cycles by layer; anything deferred. Extension: offer to make a zip others can load (`extension.md`, Sharing it), and stop there. Local build: offer, as separate questions: push the branch to `ai` (`git -C <WT> push ai <branch>`; needs write access to Firefox-AI/firefox-prototypes), and `/push-to-demo` only if that skill is installed (it is not part of these plugins).
 
 ---
 

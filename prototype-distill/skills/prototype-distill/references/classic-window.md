@@ -79,7 +79,7 @@ New `moz.build` or `jar.mn` entries need a full `./mach build`. Don't run `./mac
 
 ## Demo data
 
-A test profile starts with whatever the golden profile holds, which won't tell your story. Write `<artifact_dir>/demo-data.json` with believable, made-up entries that show the feature off, then load it into the running prototype:
+A test profile starts with whatever the golden profile holds, which won't tell your story. Write `<artifact_dir>/demo-data.json` with believable, made-up entries that show the feature off, start the prototype in test mode (`run.command --test`), then load it:
 
 ```bash
 <project_root>/firefox/mach python <project_root>/bin/seed-demo-data.py <worktree> <artifact_dir>/demo-data.json
@@ -87,11 +87,11 @@ A test profile starts with whatever the golden profile holds, which won't tell y
 
 The script's header has the format (`history`, `searches`, `bookmarks`, `tabs`, `start_clean`). If it says "This profile can sync with a real Firefox account", stop and tell the user. Never work around that message: demo data and deletions would reach their real account.
 
-All of it stays in the profile, and open tabs come back at the next launch. For the empty state, load a file containing only `{"start_clean": true}`: it clears history and searches and closes the other tabs.
+All of it stays in the profile, in normal mode too, and open tabs come back at the next launch. For the empty state, load a file containing only `{"start_clean": true}`: it clears history and searches and closes the other tabs.
 
 ## Driving it from Marionette
 
-Launch and connect as in `launcher-and-profile.md`. Everything below runs in chrome context with `sandbox="system"` unless it says otherwise.
+Launch in test mode and connect as in `launcher-and-profile.md`. Everything below runs in chrome context with `sandbox="system"` unless it says otherwise.
 
 **Confirm the window is classic**
 

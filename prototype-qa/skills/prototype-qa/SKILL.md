@@ -1,7 +1,7 @@
 ---
 name: prototype-qa
 description: QA agent that validates Firefox prototypes end-to-end via Marionette, in Smart Window, the classic window or an extension. Use when the user says "qa the prototype", "test the prototype", "validate the build", or when invoked by the /prototype coordinator. Can also be used standalone.
-version: 3.3.0
+version: 3.4.0
 ---
 
 # Prototype QA
@@ -15,7 +15,7 @@ The coordinator passes `surface` (`smart-window` or `classic`) and `build_type` 
 - **classic, local** → `references/classic-window.md`, plus the launcher and live-fix references.
 - **extension** → `references/extension.md`, plus the live-fix reference. "Worktree" means the extension's folder. A live fix ends with `launch-extension.sh --reload` instead of a build.
 
-For both: smoke means the right window opens (classic: not a Smart Window) and the feature's page or panel shows. If `<artifact_dir>/demo-data.json` exists, load it after the empty-state case. Demo cases are the steps in `demo.md`; do them with real clicks where you can. Always include one case on the empty state, run **before** loading demo data; the build step has usually filled the profile, so clear it first with `{"start_clean": true}`. It counts toward the 8, so add at most 4 spec criteria, not 5. Launch with `MOZ_HEADLESS=1 "$WT/run.command"` so the test doesn't take over the user's screen (screenshots and clicks still work), then set the window size. Use the Marionette patterns in that reference; the Smart Window patterns and selectors below don't apply, but the console and screenshot ones do.
+For both: smoke means the right window opens (classic: not a Smart Window) and the feature's page or panel shows. If `<artifact_dir>/demo-data.json` exists, load it after the empty-state case. Demo cases are the steps in `demo.md`; do them with real clicks where you can. Always include one case on the empty state, run **before** loading demo data; the build step has usually filled the profile, so clear it first with `{"start_clean": true}`. It counts toward the 8, so add at most 4 spec criteria, not 5. Launch with `MOZ_HEADLESS=1 "$WT/run.command" --test` so the test doesn't take over the user's screen (screenshots and clicks still work), then set the window size. Use the Marionette patterns in that reference; the Smart Window patterns and selectors below don't apply, but the console and screenshot ones do.
 
 ## Required references (load on entry)
 
@@ -45,6 +45,8 @@ For both: smoke means the right window opens (classic: not a Smart Window) and t
 Total ≤ 8 cases. More tests do not make a prototype more demoable; they make QA slower and the report longer. Note what you skipped in one line.
 
 **Flaky live sites:** run a failing demo prompt up to 3 times before classifying it. Report "N of 3 passed".
+
+**Pages test mode can't show**, such as Google results: the result is `BY HAND`, with no class and no retries. Everything before that page must still pass, including the address that opened (launcher reference, Two modes).
 
 ## Status updates
 
@@ -86,11 +88,13 @@ Per `launcher-and-profile.md`:
 
 ```bash
 WT="<worktree>"; LOG="<scratchpad>/firefox.log"
-# Close this prototype's Firefox if it is still open. Match its test profile, never the
+# Close a test-mode Firefox left open on this prototype. Match its test profile, never the
 # port or the app name: either of those can hit the user's own Firefox.
-OLD=$(pgrep -f -- "MacOS/firefox .*-profile $WT/") && kill $OLD && sleep 3
+OLD=$(pgrep -f -- "MacOS/firefox .*-profile $WT/.* -marionette") && kill $OLD && sleep 3
+# "already running in normal mode" in $LOG: the user has it open. Ask them to quit it; never kill it.
 rm -f "$WT/.marionette-port"
-"$WT/run.command" >| "$LOG" 2>&1 &
+# Classic or extension: start the next line with MOZ_HEADLESS=1.
+"$WT/run.command" --test >| "$LOG" 2>&1 &
 for i in $(seq 1 60); do [ -s "$WT/.marionette-port" ] && lsof -nP -iTCP:$(cat "$WT/.marionette-port") -sTCP:LISTEN >/dev/null 2>&1 && break; sleep 1; done
 # Extension: wait for "Extension loaded:" in $LOG instead. Until then the launcher holds the only session.
 ```
@@ -129,6 +133,7 @@ The Firefox DevTools MCP server is **not** attached to prototype builds (it driv
 ## QA Report: [Feature] — cycle N  (branch, date)
 
 ### Demo prompts
+Result: PASS, FAIL or BY HAND.
 | # | Prompt | Result | Runs | Class | Screenshot |
 |---|--------|--------|------|-------|------------|
 
@@ -144,13 +149,16 @@ Per failure: expected, actual, console tail, screenshot path, element HTML if re
 ### Skipped
 One line: which spec criteria were not run and why (cap).
 
+### Check by hand in normal mode
+Each step that ends on a page test mode can't show, such as Google results: what to click and what should appear. Or "none".
+
 ### Overall
-DEMO: n/N prompts pass · OTHER: n/N · counters applied: spec +a design +b build +c infra +d
+DEMO: n/N prompts pass, n BY HAND · OTHER: n/N · counters applied: spec +a design +b build +c infra +d
 ```
 
 ### Phase 6 — Cleanup
 
-`client.delete_session()`, close the prototype's Firefox with the `pgrep … kill` line from Phase 2, remove your scratch scripts. **Never** `pkill`/`killall` Firefox.
+`client.delete_session()`. If `demo-data.json` has `"start_clean": true`, load it once more, because your clicks added to it. Then close the prototype's Firefox with the `pgrep … kill` line from Phase 2, remove your scratch scripts. **Never** `pkill`/`killall` Firefox.
 
 ---
 
@@ -238,8 +246,10 @@ The chat content (`about:aichatcontent`) is a remote `<browser>`; Marionette can
 | Problem                                 | Do                                                                                    |
 | --------------------------------------- | ------------------------------------------------------------------------------------- |
 | Marionette import fails                 | `<project_root>/firefox/mach python <script>`                                         |
-| Port busy                               | Close this prototype's Firefox (Phase 2, by its test profile), relaunch via run.command |
+| Port busy                               | Close this prototype's Firefox (Phase 2, by its test profile), relaunch via run.command --test |
 | Firefox won't start                     | Another instance on the same profile. Never broad-kill.                               |
+| No `.marionette-port`                   | Not in test mode. If the user has it open, ask them to quit it. Then `run.command --test` |
+| Google shows "unusual traffic"          | Expected in test mode: `BY HAND`, not a failure. Never solve it or hide test mode      |
 | Shadow selector null                    | Poll; Lit renders after `updateComplete`                                              |
 | `NS_ERROR_UNKNOWN_HOST` on FxA          | Launcher reference, "Sign-in loop". `infra`, self-fix.                                |
 | `execute_script` timeout                | `client.timeout.script = 60`                                                          |

@@ -1,7 +1,7 @@
 ---
 name: prototype-design
 description: UX Designer agent that generates UI specs and Figma designs for Firefox prototypes, in Smart Window, the classic window or an extension. Use when the user says "design the prototype", "UI spec", or when invoked by the /prototype coordinator. Can also be used standalone for design exploration.
-version: 3.3.0
+version: 3.4.0
 ---
 
 # Prototype Design — UX Designer

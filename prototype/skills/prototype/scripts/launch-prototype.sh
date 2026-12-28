@@ -5,18 +5,26 @@
 # Shared launch logic for Firefox prototypes built in a worktree, for Smart Window
 # or the classic window. Extensions use launch-extension.sh instead.
 #
-# Each worktree's run.command calls this with $WT_DIR (its own dir) and its surface.
+# Each worktree's run.command calls this with $WT_DIR (its own dir), its surface
+# and a mode:
+#   --normal  an ordinary Firefox, for people. run.command's default.
+#   --test    Marionette on, so an agent can drive it and load demo data. Websites
+#             can tell: Google answers searches with its "unusual traffic" page.
 # Responsibilities:
 #   - Verify golden profile exists (or print actionable error)
 #   - Clone golden into $WT_DIR/profile-default on first run (APFS COW when possible)
 #     and, for classic, drop the clone's saved session so a classic window opens
 #   - Turn Firefox Sync off in the clone (it stays signed in to the account)
 #   - Sound a warning if cookies look stale (>30 days old)
-#   - Pick a free Marionette port and write it to $WT_DIR/.marionette-port
+#   - Test mode: pick a free Marionette port and write it to $WT_DIR/.marionette-port
+#     Normal mode: remove that file, since nothing is listening
 #   - Optionally run $WT_DIR/pre-launch.sh (for prototypes with side processes)
 #   - Launch Nightly.app from the worktree's obj dir
 #
-# Usage:  launch-prototype.sh <worktree-dir> [smart-window|classic]     (default smart-window)
+# Usage:  launch-prototype.sh <worktree-dir> [smart-window|classic] [--normal|--test]
+#
+# Defaults: smart-window, --test. A run.command made before v3.4 passes no mode, and
+# keeps starting in test mode.
 #
 set -e
 
@@ -30,6 +38,11 @@ SURFACE="${2:-smart-window}"
 case "$SURFACE" in
   smart-window|classic) ;;
   *) echo "ERROR: surface must be smart-window or classic, not '$SURFACE'" >&2; exit 1 ;;
+esac
+MODE="${3:---test}"
+case "$MODE" in
+  --normal|--test) ;;
+  *) echo "ERROR: mode must be --normal or --test, not '$MODE'" >&2; exit 1 ;;
 esac
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
@@ -66,7 +79,11 @@ fi
 # A second copy can't use the same profile, and would overwrite the port file.
 RUNNING="$(pgrep -f -- "MacOS/firefox .*-profile $PROFILE( |$)" | head -1 || true)"
 if [ -n "$RUNNING" ]; then
-  echo "This prototype is already running (PID $RUNNING). Quit it first to start it again." >&2
+  case "$(ps -o args= -p "$RUNNING")" in
+    *" -marionette"*) RUNNING_MODE=test ;;
+    *) RUNNING_MODE=normal ;;
+  esac
+  echo "This prototype is already running in $RUNNING_MODE mode (PID $RUNNING). Quit it first to start it again." >&2
   exit 1
 fi
 
@@ -119,12 +136,16 @@ if [ -f "$COOKIES" ]; then
   fi
 fi
 
-PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("",0)); print(s.getsockname()[1]); s.close()')
-echo "$PORT" > "$PORT_FILE"
-echo "Marionette port: $PORT (written to .marionette-port)"
+if [ "$MODE" = --test ]; then
+  PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("",0)); print(s.getsockname()[1]); s.close()')
+  echo "$PORT" > "$PORT_FILE"
+  echo "Marionette port: $PORT (written to .marionette-port)"
+else
+  rm -f "$PORT_FILE"
+fi
 
-# Set the marionette.port pref in user.js so Firefox uses our chosen port
-# instead of the default 2828. Drop any prior line first so the pref reflects
+# Test mode: set the marionette.port pref in user.js so Firefox uses our chosen
+# port instead of the default 2828. Drop any prior line first so the pref reflects
 # this launch only.
 #
 # Also gate Marionette's RecommendedPreferences module by setting
@@ -141,7 +162,7 @@ else
   : > "$USER_JS.tmp"
 fi
 echo "user_pref(\"remote.prefs.recommended\", false);" >> "$USER_JS.tmp"
-echo "user_pref(\"marionette.port\", $PORT);" >> "$USER_JS.tmp"
+[ "$MODE" != --test ] || echo "user_pref(\"marionette.port\", $PORT);" >> "$USER_JS.tmp"
 mv "$USER_JS.tmp" "$USER_JS"
 
 # Strip any Marionette dummy-pref pollution from a prior run that didn't
@@ -172,12 +193,11 @@ EOF
   exit 1
 fi
 
-echo "Launching Firefox..."
-# Chrome-context Marionette (QA/engineer smoke checks) needs system access.
-export MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1
-exec "$NIGHTLY" \
-  -foreground \
-  -no-remote \
-  -profile "$PROFILE" \
-  -marionette \
-  -remote-allow-system-access
+FLAGS=(-foreground -no-remote -profile "$PROFILE")
+if [ "$MODE" = --test ]; then
+  # Chrome-context Marionette (QA/engineer smoke checks) needs system access.
+  export MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1
+  FLAGS+=(-marionette -remote-allow-system-access)
+fi
+echo "Launching Firefox (${MODE#--} mode)..."
+exec "$NIGHTLY" "${FLAGS[@]}"
