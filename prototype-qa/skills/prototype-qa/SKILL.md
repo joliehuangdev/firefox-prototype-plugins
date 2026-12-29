@@ -1,7 +1,7 @@
 ---
 name: prototype-qa
 description: QA agent that validates Firefox prototypes end-to-end via Marionette, in Smart Window, the classic window or an extension. Use when the user says "qa the prototype", "test the prototype", "validate the build", or when invoked by the /prototype coordinator. Can also be used standalone.
-version: 3.4.0
+version: 3.5.0
 ---
 
 # Prototype QA

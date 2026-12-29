@@ -2,6 +2,12 @@
 
 Versions are those of the seven `/prototype` plugins. `brainstorm` and `qa-extension` have their own.
 
+## 3.5.0 (December 2026)
+
+- Each prototype gets one folder, `prototypes/<name>/`, with its code in `code/` or `extension/` and its paperwork in `notes/`. Before, they were split between `worktrees/`, `extensions/` and `_prototype/`.
+- Prototypes made with an earlier version stay where they are and still open and resume.
+- `brainstorm` and `qa-extension` 1.1.1 use the new folders too.
+
 ## brainstorm 1.1.0, qa-extension 1.1.0 (December 2026)
 
 - `/brainstorm` covers the classic window and extensions. Before, it threw out any idea that wasn't for Smart Window.

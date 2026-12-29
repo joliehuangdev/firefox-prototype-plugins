@@ -9,7 +9,7 @@ This makes the pipeline **resumable** (a stalled prototype 3 days later picks up
 ## 1. Directory layout
 
 ```
-<project_root>/_prototype/<YYYY-MM-DD>-<feature-slug>/     # project_root defaults to ~/FirefoxPrototype
+<project_root>/prototypes/<feature-slug>/notes/     # project_root defaults to ~/FirefoxPrototype
 ├── status.yaml                  # phase, scope, cycle counts, blockers
 ├── idea.md                      # raw user idea (verbatim; scoping notes appended for new-feature)
 ├── demo.md                      # the 2-3 demo prompts or steps from intake — QA's bar
@@ -40,13 +40,15 @@ This makes the pipeline **resumable** (a stalled prototype 3 days later picks up
 └── worktree-info.txt            # worktree path + branch (written by the coordinator at init)
 ```
 
-The slug is `kebab-case` derived from the feature name. The date prefix sorts chronologically.
+The folder name is `kebab-case` derived from the feature name. The code sits next to `notes/`: `code/` for a worktree, `extension/` for an extension. `slug` in `status.yaml` is the same name with the start date in front (`2026-12-23-tab-tidy`).
+
+A later run on the same code gets its own folder inside: `notes/<YYYY-MM-DD>-<feature-slug>/`. Runs from before v3.5 are in `<project_root>/_prototype/<YYYY-MM-DD>-<feature-slug>/`, with code in `worktrees/` or `extensions/`. They still resume.
 
 The directory root path is **the single argument every sub-skill receives**. Internally, sub-skills know their own filenames.
 
 ### Latest-pointer convention
 
-For multi-cycle artifacts (build reports, QA reports), each cycle is written as `reports/<kind>-cycle-<N>.md` and **also** copied (`cp`, not symlink) to `reports/<kind>-latest.md`. Consumers always read `*-latest.md`. The `cycle-N` archive survives audits; the `latest` pointer is a read shortcut. Use `/bin/cp -f` (some shells alias `cp` to ask before overwriting, which hangs an agent), not a symlink, because symlinks break when `_prototype/` is moved or copied (e.g., for sharing).
+For multi-cycle artifacts (build reports, QA reports), each cycle is written as `reports/<kind>-cycle-<N>.md` and **also** copied (`cp`, not symlink) to `reports/<kind>-latest.md`. Consumers always read `*-latest.md`. The `cycle-N` archive survives audits; the `latest` pointer is a read shortcut. Use `/bin/cp -f` (some shells alias `cp` to ask before overwriting, which hangs an agent), not a symlink, because symlinks break when the folder is moved or copied (e.g., for sharing).
 
 ### Cycle counter as source of truth
 
@@ -116,7 +118,7 @@ caps:
 project_root: /Users/<you>/FirefoxPrototype
 time_budget_min: 90
 worktree:
-  path: /Users/<you>/FirefoxPrototype/worktrees/feature-xyz
+  path: /Users/<you>/FirefoxPrototype/prototypes/feature-xyz/code
   branch: feature-xyz
   base: ai/main
 
@@ -144,7 +146,7 @@ Every sub-skill receives:
 
 ```
 Inputs:
-  artifact_dir: <absolute path to _prototype/<slug>/>
+  artifact_dir: <absolute path to prototypes/<name>/notes/>
 
 Read from artifact_dir:
   Whatever previous-phase artifacts the skill needs (declared in its own SKILL.md).
@@ -162,7 +164,7 @@ Sub-skills must be **idempotent** — running them twice on the same artifact_di
 
 When `/prototype` is invoked with no new idea (or with `--resume <slug>` / `--resume <date-feature>`), the coordinator:
 
-1. Lists `_prototype/` directories sorted by `updated`.
+1. Lists every `status.yaml` in `prototypes/` and `_prototype/`, newest first.
 2. Reads `status.yaml` of each candidate via `proto-status.sh get`.
 3. Picks the one matching the user's hint (or shows a chooser).
 4. Reads `phase` and routes to the next required step.

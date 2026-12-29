@@ -93,7 +93,7 @@ In Claude Code:
 
 It works in `~/FirefoxPrototype` unless you name another folder, and:
 
-- creates `worktrees/`, `_prototype/` and `bin/` (the helper scripts, copied from the plugin),
+- creates `prototypes/` and `bin/` (the helper scripts, copied from the plugin),
 - clones Firefox into `firefox/` if you say yes (several GB) and adds the `ai` remote ([Firefox-AI/firefox-prototypes](https://github.com/Firefox-AI/firefox-prototypes)), whose `ai/main` is where Smart Window prototypes start (classic window ones start from the latest Firefox `main`),
 - writes `~/.firefox-prototype-mozconfig` for artifact builds,
 - checks the Mozilla build toolchain, the Marionette Python client and, optionally, the Figma MCP,

@@ -11,7 +11,7 @@
 # Full setup checks, and creates where it can:
 #   <project_root>/firefox          Firefox git checkout (cloned only with --clone-firefox; several GB)
 #   ai remote, ai/main              github.com/Firefox-AI/firefox-prototypes, the default worktree base
-#   <project_root>/worktrees, _prototype, bin   (bin/ gets the helper scripts from this plugin)
+#   <project_root>/prototypes, bin   (bin/ gets the helper scripts from this plugin)
 #   ~/.firefox-prototype-mozconfig  artifact-build mozconfig, from ../templates/
 #   ~/.mozbuild                     Mozilla build toolchain (mach bootstrap): reported, not run
 #   Marionette Python client        in-tree; tried with python3, then ./mach python
@@ -79,7 +79,7 @@ if [ ! -d "$ROOT" ]; then
   fi
   mkdir -p "$ROOT" && made "$ROOT"
 fi
-for d in worktrees _prototype bin; do
+for d in prototypes bin; do
   if [ ! -d "$ROOT/$d" ]; then
     mkdir -p "$ROOT/$d" && made "$ROOT/$d/"
   fi
@@ -193,7 +193,7 @@ fi
 
 # --- first build and golden profile ------------------------------------------
 NIGHTLY=""
-for c in "$FF"/obj-*/dist/Nightly.app "$ROOT"/worktrees/*/obj-*/dist/Nightly.app; do
+for c in "$FF"/obj-*/dist/Nightly.app "$ROOT"/prototypes/*/code/obj-*/dist/Nightly.app "$ROOT"/worktrees/*/obj-*/dist/Nightly.app; do
   if [ -d "$c" ]; then NIGHTLY="$c"; break; fi
 done
 

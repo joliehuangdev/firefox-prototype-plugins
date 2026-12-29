@@ -33,7 +33,10 @@ if [ -z "$WT_DIR" ] || [ ! -d "$WT_DIR" ]; then
   echo "ERROR: launch-prototype.sh requires a worktree directory argument" >&2
   exit 1
 fi
-WT_DIR="$(cd "$WT_DIR" && pwd)"
+# -P: a link to the folder must give the same profile path as the folder itself.
+WT_DIR="$(cd "$WT_DIR" && pwd -P)"
+NAME="$(basename "$WT_DIR")"
+[ "$NAME" != code ] || NAME="$(basename "$(dirname "$WT_DIR")")"
 SURFACE="${2:-smart-window}"
 case "$SURFACE" in
   smart-window|classic) ;;
@@ -88,7 +91,7 @@ if [ -n "$RUNNING" ]; then
 fi
 
 if [ ! -d "$PROFILE" ]; then
-  echo "First run for $(basename "$WT_DIR") — cloning golden profile..."
+  echo "First run for $NAME — cloning golden profile..."
   if cp -cR "$GOLDEN" "$PROFILE" 2>/dev/null; then
     echo "  Cloned with APFS COW (shared blocks)."
   else

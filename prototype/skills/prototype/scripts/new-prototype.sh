@@ -11,7 +11,7 @@
 #
 # What this does:
 #   1. Creates a new branch from <base-ref> (default ai/main)
-#   2. Sets up a worktree in <project_root>/worktrees/<prototype-name>/
+#   2. Sets up a worktree in <project_root>/prototypes/<prototype-name>/code/
 #   3. Drops a run.command that delegates to launch-prototype.sh
 #      (which handles golden-profile cloning, free Marionette port, etc.)
 #      Double-clicked, it opens a normal Firefox. run.command --test opens one an
@@ -28,7 +28,7 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 MAIN_REPO="$PROJECT_DIR/firefox"
-WORKTREE_DIR="$PROJECT_DIR/worktrees"
+PROTOTYPES_DIR="$PROJECT_DIR/prototypes"
 
 if [ -z "$1" ]; then
   echo "Usage: new-prototype.sh <prototype-name> [base-ref] [smart-window|classic]"
@@ -43,12 +43,15 @@ case "$SURFACE" in
   smart-window|classic) ;;
   *) echo "Error: surface must be smart-window or classic, not '$SURFACE'" >&2; exit 1 ;;
 esac
-WORKTREE_PATH="$WORKTREE_DIR/$NAME"
+WORKTREE_PATH="$PROTOTYPES_DIR/$NAME/code"
 
-if [ -d "$WORKTREE_PATH" ]; then
-  echo "Error: $WORKTREE_PATH already exists"
-  exit 1
-fi
+# Prototypes made before v3.5 are in worktrees/<name>.
+for taken in "$WORKTREE_PATH" "$PROJECT_DIR/worktrees/$NAME"; do
+  if [ -e "$taken" ]; then
+    echo "Error: $taken already exists"
+    exit 1
+  fi
+done
 
 if [ ! -d "$MAIN_REPO/.git" ]; then
   echo "Error: no Firefox git checkout at $MAIN_REPO. Run /prototype setup." >&2
@@ -78,7 +81,7 @@ if ! git -C "$MAIN_REPO" rev-parse --verify -q "$BASE" >/dev/null; then
   echo "Error: base ref '$BASE' not found in $MAIN_REPO" >&2
   exit 1
 fi
-mkdir -p "$WORKTREE_DIR"
+mkdir -p "$PROTOTYPES_DIR/$NAME"
 git -C "$MAIN_REPO" worktree add -b "$NAME" "$WORKTREE_PATH" "$BASE"
 
 # Keep the test profile (it holds a signed-in account) and launch files out of git.

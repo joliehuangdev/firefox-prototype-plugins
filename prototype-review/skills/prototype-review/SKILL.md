@@ -1,7 +1,7 @@
 ---
 name: prototype-review
 description: Adversarial review agent for Firefox prototype specs and designs, in Smart Window, the classic window or an extension. Use when invoked by the /prototype coordinator to gate spec or design before build. Standalone use is fine for reviewing any spec/design markdown.
-version: 3.4.0
+version: 3.5.0
 ---
 
 # Prototype Review — Adversarial Reviewer
@@ -12,7 +12,7 @@ You evaluate the artifact, not the intent. You did not see the conversation that
 
 ## Inputs
 
-`artifact_dir` — absolute path to `_prototype/<slug>/`; `PS` — path to `proto-status.sh`. Both come from the coordinator.
+`artifact_dir` — absolute path to the prototype's `notes/` folder; `PS` — path to `proto-status.sh`. Both come from the coordinator.
 
 **Spec review** (called after /prototype-spec):
 

@@ -1,14 +1,14 @@
 ---
 name: qa-extension
 description: Use this skill when the user wants to test, debug, or fix a Firefox browser extension. Triggers on phrases like "test my extension", "debug extension", "fix extension", "qa extension", "run extension tests", or any request to load, validate, or iterate on a Firefox extension until tests pass.
-version: 1.1.0
+version: 1.1.1
 ---
 
 # QA Extension
 
 Automates the loop of loading a Firefox extension, running tests, debugging failures, fixing the code, and repeating until all tests pass.
 
-This is for an extension you already have. If the extension is a `/prototype` run (its folder is in `<project_root>/extensions/` and has a `run.command`), use `/prototype-qa` instead: it starts the extension in its own test profile and checks the demo steps.
+This is for an extension you already have. If the extension is a `/prototype` run (its folder is `<project_root>/prototypes/<name>/extension/`, or in `<project_root>/extensions/` for older ones, and has a `run.command`), use `/prototype-qa` instead: it starts the extension in its own test profile and checks the demo steps.
 
 ## Workflow
 

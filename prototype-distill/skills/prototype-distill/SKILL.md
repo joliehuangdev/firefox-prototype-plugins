@@ -1,7 +1,7 @@
 ---
 name: prototype-distill
 description: Compresses the relevant Firefox code (Smart Window or classic window) into a focused build reference. Use when invoked by /prototype before the engineer agent runs, or when re-running to fill gaps the engineer surfaced.
-version: 3.4.0
+version: 3.5.0
 ---
 
 # Prototype Distill — Build Context Compressor

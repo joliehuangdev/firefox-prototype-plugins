@@ -32,7 +32,8 @@ and launches Firefox to let you sign in to FxA + warm the MLPA model cache.
 
 The Nightly used is the first one built under:
   $PROJECT_DIR/firefox/obj-*
-  $PROJECT_DIR/worktrees/*/obj-*
+  $PROJECT_DIR/prototypes/*/code/obj-*
+  $PROJECT_DIR/worktrees/*/obj-*   (made before v3.5)
 unless you name a checkout or worktree directory.
 
 Options:
@@ -77,6 +78,7 @@ if [ -n "$SRC_DIR" ]; then
   CANDIDATES=("$SRC_DIR"/obj-*/dist/Nightly.app/Contents/MacOS/firefox)
 else
   CANDIDATES=("$PROJECT_DIR"/firefox/obj-*/dist/Nightly.app/Contents/MacOS/firefox
+              "$PROJECT_DIR"/prototypes/*/code/obj-*/dist/Nightly.app/Contents/MacOS/firefox
               "$PROJECT_DIR"/worktrees/*/obj-*/dist/Nightly.app/Contents/MacOS/firefox)
 fi
 for candidate in "${CANDIDATES[@]}"; do
@@ -88,7 +90,7 @@ done
 
 if [ -z "$NIGHTLY" ]; then
   cat <<EOF >&2
-ERROR: no built Nightly.app found under ${SRC_DIR:-$PROJECT_DIR/firefox or $PROJECT_DIR/worktrees/*}
+ERROR: no built Nightly.app found under ${SRC_DIR:-$PROJECT_DIR/firefox or $PROJECT_DIR/prototypes/*/code}
 
 Build once first (artifact build, ~12 min the first time):
   cd ${SRC_DIR:-$PROJECT_DIR/firefox} && MOZCONFIG=\$HOME/.firefox-prototype-mozconfig ./mach build
@@ -141,7 +143,7 @@ or commit any profile directory: it holds live FxA credentials.
 When FxA tokens expire (~weeks to months) or models update:
 
 1. Delete clones (or accept they will lazily re-download):
-     find "$PROJECT_DIR/worktrees" -maxdepth 2 \\
+     find "$PROJECT_DIR/prototypes" -maxdepth 3 \\
        -name profile-default -exec rm -rf {} +
 2. Re-seed golden:
      "$SCRIPT_DIR/seed-golden.sh" --force

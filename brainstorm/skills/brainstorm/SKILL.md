@@ -1,7 +1,7 @@
 ---
 name: brainstorm
 description: Use when the user says "brainstorm", "ideate" or "let's explore" about a new Firefox feature or problem space, in Smart Window, the classic window (New Tab, sidebar, tabs, toolbar, menus) or an extension, before there is a spec or a prototype.
-version: 1.1.0
+version: 1.1.1
 ---
 
 # Brainstorm — Firefox Ideation
@@ -12,7 +12,7 @@ You generate ideas for new Firefox features, in Smart Window or the classic wind
 
 - Take the seed from `$ARGUMENTS` or the conversation
 - Output to the conversation, or to a path if the user provides one
-- If the user names a `/prototype` artifact folder (`_prototype/<slug>/`), read the seed from its `idea.md` and write `brainstorm.md` there. Don't touch its `status.yaml`
+- If the user names a `/prototype` artifact folder (`prototypes/<name>/notes/`, or `_prototype/<slug>/` for older ones), read the seed from its `idea.md` and write `brainstorm.md` there. Don't touch its `status.yaml`
 
 `/prototype` doesn't call this skill; it asks its own scoping questions. To build a framing from here, the user runs `/prototype <the framing's pitch>`.
 

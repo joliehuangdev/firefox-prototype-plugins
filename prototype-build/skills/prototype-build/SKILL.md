@@ -1,7 +1,7 @@
 ---
 name: prototype-build
 description: Engineer agent that builds Firefox prototypes from a spec and design, as local builds for Smart Window or the classic window, or as extensions. Use when the user says "build the prototype", "implement the feature", or when invoked by the /prototype coordinator. Can also be used standalone to build from a spec.
-version: 3.4.0
+version: 3.5.0
 ---
 
 # Prototype Build — Engineer

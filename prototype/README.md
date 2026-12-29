@@ -11,7 +11,7 @@ Coordinator for the Firefox prototype pipeline: Smart Window or classic window, 
 ## Flow
 
 1. **Intake**, one question at a time: window, build type (it recommends one), scope (tweak / new widget / new feature), the 2–3 demo prompts or steps, existing inputs (brief, Figma, branch), setup needs (where keys live), time budget.
-2. **Init**: artifact dir `<project_root>/_prototype/<date>-<slug>/`, worktree via `bin/new-prototype.sh <slug> [base] [smart-window|classic]` (from `ai/main` for Smart Window, the latest Firefox `main` for classic, or your branch), first `./mach build` in the background. Extensions get a folder from `bin/new-extension.sh <slug>` instead, and no build.
+2. **Init**: one folder per prototype, `<project_root>/prototypes/<slug>/`, with `notes/` (the artifacts) and `code/` (the worktree), made by `bin/new-prototype.sh <slug> [base] [smart-window|classic]` (from `ai/main` for Smart Window, the latest Firefox `main` for classic, or your branch), first `./mach build` in the background. Extensions get a folder from `bin/new-extension.sh <slug>` instead, and no build.
 3. **Tweak**: the coordinator edits, builds, smokes and finishes itself. No agents.
 4. **Risk probe** (new feature with an external dependency): one 45-min agent tries the riskiest thing on the existing build. NO-GO stops the run.
 5. **Spec** → **spec review ‖ design ‖ distill** → **design review**, each with a size limit; one trim request max. Extensions skip distill.
@@ -27,4 +27,4 @@ After every phase: `[phase] 9 min · 147k tokens · total 23/90 min`. At the bud
 
 ## Resume
 
-`/prototype resume` lists `_prototype/` by recency, reads `status.yaml`, and continues from `phase`.
+`/prototype resume` lists prototypes by recency, older ones in `_prototype/` included, reads `status.yaml`, and continues from `phase`.

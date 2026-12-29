@@ -1,7 +1,7 @@
 {
   "name": "prototype",
   "description": "Coordinator that orchestrates the full prototype pipeline: spec, design, build, QA for Firefox, in Smart Window or the classic window, as a local build or an extension.",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "author": {"name": "joliehuangdev"},
   "license": "MIT",
   "keywords": ["firefox", "smart-window", "classic-window", "new-tab", "browser-extension", "prototyping", "pipeline"]

@@ -22,7 +22,7 @@ if [ -z "$EXT_DIR" ] || [ ! -f "$EXT_DIR/manifest.json" ]; then
   echo "ERROR: launch-extension.sh needs a folder that contains manifest.json" >&2
   exit 1
 fi
-EXT_DIR="$(cd "$EXT_DIR" && pwd)"
+EXT_DIR="$(cd "$EXT_DIR" && pwd -P)"
 PROFILE="$EXT_DIR/.test-profile"
 PORT_FILE="$EXT_DIR/.marionette-port"
 

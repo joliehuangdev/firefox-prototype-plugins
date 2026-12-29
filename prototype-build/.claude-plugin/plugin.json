@@ -1,7 +1,7 @@
 {
   "name": "prototype-build",
   "description": "Engineer agent that builds Firefox prototypes from a spec and design: local builds for Smart Window or the classic window, or extensions.",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "author": {"name": "joliehuangdev"},
   "license": "MIT",
   "keywords": ["firefox", "smart-window", "classic-window", "new-tab", "browser-extension", "prototyping", "engineering", "build"]

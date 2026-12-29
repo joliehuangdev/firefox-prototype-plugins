@@ -1,7 +1,7 @@
 ---
 name: prototype
 description: Use when the user says "prototype", "build a prototype", "let's prototype", or has a Firefox idea they want turned into a working prototype end-to-end, in Smart Window or the classic window (New Tab, sidebar, tabs, toolbar, menus), as a local Firefox build or a browser extension. Also use with "resume prototype" to continue a stalled run, and with "prototype setup" to set up a new machine.
-version: 3.4.0
+version: 3.5.0
 ---
 
 # Prototype Pipeline Coordinator
@@ -20,10 +20,10 @@ PROJECT_ROOT=$HOME/FirefoxPrototype                   # default; ask if it doesn
 PS="$PROJECT_ROOT/bin/proto-status.sh"                # status.yaml helper (init/set/get/check-cap/note)
 NEWWT="$PROJECT_ROOT/bin/new-prototype.sh"            # worktree creator: <name> [base-ref] [smart-window|classic]
 NEWEXT="$PROJECT_ROOT/bin/new-extension.sh"           # extension folder creator: <name>
-DIR="$PROJECT_ROOT/_prototype/<slug>"                 # artifact dir
+DIR="$PROJECT_ROOT/prototypes/<name>/notes"           # artifact dir
 ```
 
-If `$HOME/FirefoxPrototype` doesn't exist, ask the user where their prototype root is (the folder holding `firefox/`, `worktrees/`, `_prototype/`, `bin/`), or offer `/prototype setup` to create it.
+If `$HOME/FirefoxPrototype` doesn't exist, ask the user where their prototype root is (the folder holding `firefox/`, `prototypes/`, `bin/`), or offer `/prototype setup` to create it.
 
 Then run the preflight: `bash "$SCRIPTS/setup.sh" --preflight "$PROJECT_ROOT"`. It installs or refreshes the helper scripts in `$PROJECT_ROOT/bin/` from the plugin and prints only problems. On a non-zero exit, show its output, offer `/prototype setup` and stop. A missing golden profile is only a warning, but tell the user at intake: build smoke and QA can't launch Firefox until it is seeded. **Sub-skills must never write `status.yaml` by hand.**
 
@@ -62,10 +62,12 @@ When `$ARGUMENTS` is `setup`, set up this machine instead of running the pipelin
 If the user says resume / continue / names a past feature:
 
 ```bash
-ls -1t "$PROJECT_ROOT/_prototype/" | head -10
+# prototypes/ holds new runs; _prototype/ holds runs from before v3.5
+find "$PROJECT_ROOT/prototypes" "$PROJECT_ROOT/_prototype" -maxdepth 4 \( -name code -o -name extension \) -prune \
+  -o -name status.yaml -exec ls -1t {} + 2>/dev/null | head -10
 ```
 
-Read the candidate's `status.yaml` via `$PS get`. Show feature, `phase`, `blocked_on`, `updated`. Ask "resume this one?" and jump to the step matching `phase`. Otherwise go to Step 1.
+`DIR` is the folder that holds the chosen `status.yaml`. Read it via `$PS get`. Show feature, `phase`, `blocked_on`, `updated`. Ask "resume this one?" and jump to the step matching `phase`. Otherwise go to Step 1.
 
 ---
 
@@ -105,8 +107,9 @@ Extensions skip Distill at every scope: there is no Firefox code to copy from.
 ## Step 2 — Initialize: artifact dir, worktree, background build
 
 ```bash
-SLUG=<YYYY-MM-DD>-<feature-slug>        # kebab-case
-DIR="$PROJECT_ROOT/_prototype/$SLUG"
+NAME=<feature-slug>                     # kebab-case, no date
+SLUG=<YYYY-MM-DD>-$NAME
+DIR="$PROJECT_ROOT/prototypes/$NAME/notes"
 mkdir -p "$DIR/screenshots" "$DIR/reports"
 printf '%s\n' "<verbatim idea>" > "$DIR/idea.md"
 printf '%s\n' "<the demo prompts or steps, one per line, numbered>" > "$DIR/demo.md"
@@ -115,14 +118,16 @@ printf '%s\n' "<the demo prompts or steps, one per line, numbered>" > "$DIR/demo
 $PS init "$DIR" feature="<name>" slug="$SLUG" scope=<scope> surface=<surface> build_type=<build_type> project_root="$PROJECT_ROOT" time_budget_min=<N>
 ```
 
+Everything for one prototype lives in `prototypes/$NAME/`: `notes/` is the artifact dir, `code/` the worktree, `extension/` an extension. If that folder already exists, pick another name. If this run extends an existing prototype's code, keep it in that prototype's folder instead: `DIR="$PROJECT_ROOT/prototypes/<that name>/notes/$SLUG"`, and `WT` is its `code/`.
+
 **Local build.** Create the worktree **now**, not at build time, and start its first build in the background so the ~10 min artifact build overlaps with spec/design:
 
 ```bash
-WT_NAME=<feature-slug>                              # no date prefix
+WT_NAME=$NAME
 # Base: the user's branch if they gave one. Otherwise ai/main for Smart Window, and for
 # classic the latest Firefox: git -C "$PROJECT_ROOT/firefox" fetch origin main, then origin/main
 "$NEWWT" "$WT_NAME" <base-ref> <surface>
-WT="$PROJECT_ROOT/worktrees/$WT_NAME"
+WT="$PROJECT_ROOT/prototypes/$WT_NAME/code"
 $PS set "$DIR" worktree.path="$WT" worktree.branch="$WT_NAME" worktree.base=<base-ref>
 printf 'path: %s\nbranch: %s\n' "$WT" "$WT_NAME" >| "$DIR/worktree-info.txt"
 ```
@@ -132,8 +137,8 @@ Then run `cd "$WT" && MOZCONFIG=$HOME/.firefox-prototype-mozconfig ./mach build`
 **Extension.** There is no worktree and nothing to build. `WT` is the extension's folder, and every later step uses it the same way:
 
 ```bash
-"$NEWEXT" "<feature-slug>"
-WT="$PROJECT_ROOT/extensions/<feature-slug>"
+"$NEWEXT" "$NAME"
+WT="$PROJECT_ROOT/prototypes/$NAME/extension"
 $PS set "$DIR" worktree.path="$WT" worktree.branch=none worktree.base=extension
 printf 'path: %s\nbuild_type: extension\n' "$WT" >| "$DIR/worktree-info.txt"
 ```

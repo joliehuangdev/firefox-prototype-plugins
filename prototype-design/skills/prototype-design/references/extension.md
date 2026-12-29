@@ -19,7 +19,7 @@ If the idea needs anything on the right, stop and say so: it needs a local build
 
 ## Folder
 
-`<project_root>/extensions/<name>/`, made by `new-extension.sh`. In `status.yaml` it is `worktree.path`, so wherever a skill says "worktree", it means this folder. It has its own small git repository.
+`<project_root>/prototypes/<name>/extension/`, made by `new-extension.sh`. In `status.yaml` it is `worktree.path`, so wherever a skill says "worktree", it means this folder. It has its own small git repository.
 
 ```
 manifest.json      run.command       .gitignore        PROTOTYPE.md

@@ -6,7 +6,7 @@
 #
 # Usage: new-extension.sh <prototype-name>
 #
-# Makes <project_root>/extensions/<prototype-name>/ with its own git repository,
+# Makes <project_root>/prototypes/<prototype-name>/extension/ with its own git repository,
 # a .gitignore that keeps the test profile out of it, and a run.command that
 # starts a test Firefox with the extension loaded. It has no manifest.json yet.
 #
@@ -22,11 +22,14 @@ if ! printf '%s' "$NAME" | grep -qE '^[a-z0-9][a-z0-9-]*$'; then
   echo "Usage: new-extension.sh <prototype-name>   (lowercase letters, digits and hyphens)" >&2
   exit 1
 fi
-EXT_DIR="$PROJECT_DIR/extensions/$NAME"
-if [ -e "$EXT_DIR" ]; then
-  echo "Error: $EXT_DIR already exists" >&2
-  exit 1
-fi
+EXT_DIR="$PROJECT_DIR/prototypes/$NAME/extension"
+# Extensions made before v3.5 are in extensions/<name>.
+for taken in "$EXT_DIR" "$PROJECT_DIR/extensions/$NAME"; do
+  if [ -e "$taken" ]; then
+    echo "Error: $taken already exists" >&2
+    exit 1
+  fi
+done
 
 mkdir -p "$EXT_DIR"
 git init -q "$EXT_DIR"
