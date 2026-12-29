@@ -1,8 +1,8 @@
 {
   "name": "brainstorm",
-  "description": "Brainstorm ideas for a new Firefox Smart Window feature, applying anti-bias domain-shift to avoid semantic clustering.",
-  "version": "1.0.0",
+  "description": "Brainstorm ideas for a new Firefox feature, in Smart Window or the classic window, applying anti-bias domain-shift to avoid semantic clustering.",
+  "version": "1.1.0",
   "author": {"name": "joliehuangdev"},
   "license": "MIT",
-  "keywords": ["firefox", "smart-window", "brainstorming", "ideation", "discovery"]
+  "keywords": ["firefox", "smart-window", "classic-window", "new-tab", "browser-extension", "brainstorming", "ideation", "discovery"]
 }

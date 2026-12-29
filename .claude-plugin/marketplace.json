@@ -1,6 +1,6 @@
 {
   "name": "firefox-prototype-plugins",
-  "description": "Claude Code plugins for Firefox prototyping",
+  "description": "Claude Code plugins for Firefox prototyping, in Smart Window and the classic window",
   "owner": {
     "name": "joliehuang"
   },
@@ -13,43 +13,43 @@
     },
     {
       "name": "brainstorm",
-      "description": "Brainstorm ideas for a new Firefox Smart Window feature with anti-bias domain-shift",
+      "description": "Brainstorm ideas for a new Firefox feature, in Smart Window or the classic window, with anti-bias domain-shift",
       "source": "./brainstorm",
       "category": "development"
     },
     {
       "name": "prototype",
-      "description": "Coordinator that orchestrates the full prototype pipeline: spec, design, build, QA",
+      "description": "Turns a Firefox idea into a working prototype: spec, design, build, QA. Smart Window or classic window, as a local build or an extension",
       "source": "./prototype",
       "category": "development"
     },
     {
       "name": "prototype-spec",
-      "description": "PM agent that produces structured prototype specs",
+      "description": "PM agent that produces structured prototype specs, in Smart Window, the classic window or an extension",
       "source": "./prototype-spec",
       "category": "development"
     },
     {
       "name": "prototype-design",
-      "description": "UX Designer agent that produces UI specs and Figma designs",
+      "description": "UX Designer agent that produces UI specs and Figma designs, in Smart Window, the classic window or an extension",
       "source": "./prototype-design",
       "category": "development"
     },
     {
       "name": "prototype-build",
-      "description": "Engineer agent that builds prototypes from spec and design",
+      "description": "Engineer agent that builds prototypes from spec and design: local builds or extensions",
       "source": "./prototype-build",
       "category": "development"
     },
     {
       "name": "prototype-qa",
-      "description": "QA agent that validates prototypes end-to-end via Marionette",
+      "description": "QA agent that validates prototypes end-to-end via Marionette, in Smart Window, the classic window or an extension",
       "source": "./prototype-qa",
       "category": "development"
     },
     {
       "name": "prototype-distill",
-      "description": "Compresses Firefox codebase context into a focused build reference",
+      "description": "Compresses Firefox code (Smart Window or classic window) into a focused build reference",
       "source": "./prototype-distill",
       "category": "development"
     },

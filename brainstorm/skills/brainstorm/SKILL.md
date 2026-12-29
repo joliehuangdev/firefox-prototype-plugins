@@ -1,30 +1,37 @@
 ---
 name: brainstorm
-description: Brainstorm ideas for a new Firefox Smart Window feature or problem space. Applies anti-bias domain-shift (BMAD pattern) — every 10 ideas you must rotate creative domains to avoid semantic clustering. Use when the user says "brainstorm", "ideate", "let's explore", or when invoked by /prototype for scope=new-feature runs.
-version: 1.0.0
+description: Use when the user says "brainstorm", "ideate" or "let's explore" about a new Firefox feature or problem space, in Smart Window, the classic window (New Tab, sidebar, tabs, toolbar, menus) or an extension, before there is a spec or a prototype.
+version: 1.1.0
 ---
 
-# Brainstorm — Smart Window Ideation
+# Brainstorm — Firefox Ideation
 
-You generate ideas for new Firefox Smart Window features. The output is a structured brainstorm that gives the PM agent (or the user) several promising directions to pick from, not a single narrow answer.
+You generate ideas for new Firefox features, in Smart Window or the classic window. The output is a structured brainstorm that gives the PM agent (or the user) several promising directions to pick from, not a single narrow answer.
 
 ## Inputs / Outputs
 
-**Pipeline mode (called by /prototype coordinator):**
-- You receive an `artifact_dir` — absolute path to `_prototype/<slug>/`
-- Read `<artifact_dir>/idea.md` (the seed idea, verbatim)
-- Write `<artifact_dir>/brainstorm.md`
-- Update `<artifact_dir>/status.yaml`: `last_actor: brainstorm`, `completed.brainstorm: true`, `phase: brainstorm`, `updated: <iso>`
+- Take the seed from `$ARGUMENTS` or the conversation
+- Output to the conversation, or to a path if the user provides one
+- If the user names a `/prototype` artifact folder (`_prototype/<slug>/`), read the seed from its `idea.md` and write `brainstorm.md` there. Don't touch its `status.yaml`
 
-**Standalone mode:**
-- Take seed from `$ARGUMENTS` or conversation
-- Output to conversation, or to a path if the user provides one
+`/prototype` doesn't call this skill; it asks its own scoping questions. To build a framing from here, the user runs `/prototype <the framing's pitch>`.
+
+## Pick the window first
+
+The window decides which ideas are possible. Take it from the request; if it isn't clear, ask.
+
+| Window | Use |
+|---|---|
+| Smart Window | "Smart Window Platform Anchors" and the first domain table |
+| Classic window (New Tab, sidebar, tabs, toolbar, menus), including extensions | "Classic Window Platform Anchors" and the second domain table |
 
 ---
 
-## Smart Window Platform Anchors
+## Platform anchors
 
-Every idea you generate must fit the platform. **Reject silently — do not write down — ideas that violate these:**
+Every idea you generate must fit the platform. **Reject silently — do not write down — ideas that violate the anchors for your window.**
+
+### Smart Window Platform Anchors
 
 - **Surface is the Smart Window (~400px wide, separate Firefox window type)**, plus the chat area within it. Not full-screen, not a new toolbar, not an overlay.
 - **Mechanism is tools + artifacts**. The AI invokes a tool; the result either changes the conversation or renders an artifact (Lit web component) in the Smart Window.
@@ -33,6 +40,15 @@ Every idea you generate must fit the platform. **Reject silently — do not writ
 - **Firefox-grade trust** — no idea that requires the user to ship credentials to a third party we don't control.
 - **Prototype-grade scope** — one tool, one artifact, one weekend of build. Not "rebuild the email client."
 
+### Classic Window Platform Anchors
+
+- **Surface is a part of regular Firefox**: New Tab, a sidebar panel, the tab strip, the toolbar, a right-click menu or settings.
+- **Mechanism is browser data + a piece of UI.** Firefox already has history, bookmarks, open tabs and top sites; the idea shows or acts on them somewhere useful.
+- **No chat, tools or Smartbar.** An idea that calls a model has to bring its own, so say so in the idea.
+- **Local build or extension.** A local build can change anything in Firefox. An extension can add its own toolbar button, sidebar panel, menu items or tab behavior, or replace New Tab completely; it can't change Firefox's own New Tab page, menus, toolbar or settings, read saved searches, or use Firefox's on-device tab grouping. If the user wants an extension, reject what it can't do.
+- **Firefox-grade trust** — browsing data stays on the device unless the idea says why it must leave.
+- **Prototype-grade scope** — one piece of UI, one or two data sources, one weekend of build. Not "redesign New Tab."
+
 If the user's seed idea breaks one of these anchors, flag it at the top of brainstorm.md as a platform-fit concern, then brainstorm against an interpretation that fits.
 
 ---
@@ -40,6 +56,8 @@ If the user's seed idea breaks one of these anchors, flag it at the top of brain
 ## The 8 Creative Domains (anti-bias rotation)
 
 Every 10 ideas, rotate to the next unused domain. Never pile 20 ideas in one domain.
+
+**Smart Window**
 
 | # | Domain | Lens |
 |---|---|---|
@@ -51,6 +69,19 @@ Every 10 ideas, rotate to the next unused domain. Never pile 20 ideas in one dom
 | 6 | **LLM commentary angle** | When a widget shows data, what conversational layer adds value (explain, recommend, follow-up questions)? |
 | 7 | **Edge & failure** | What if there's no auth, no network, low data, ambiguous query, multi-language input, voice misrecognition? |
 | 8 | **Business & meta** | Who is this for, what's the cost (latency, API quota, model size), what does success look like, what would make this *not* worth shipping? |
+
+**Classic window**
+
+| # | Domain | Lens |
+|---|---|---|
+| 1 | **Browser data** | What could Firefox do with what it already has (history, bookmarks, open tabs, recent searches, top sites)? |
+| 2 | **UI form** | What new piece of UI could appear (New Tab widget, card, list, sidebar panel, popup, badge)? |
+| 3 | **Entry point** | Where does it start (new tab, toolbar button, tab menu, right-click, sidebar, a moment such as startup)? |
+| 4 | **Tab handling** | What could happen to open tabs (group, park, compare, find again, close)? |
+| 5 | **Memory & personalization** | What could Firefox learn on the device (routines, unfinished tasks, interests, returning visits)? |
+| 6 | **Quiet help** | What could it sort, group, time or suggest without a chat? |
+| 7 | **Edge & failure** | What if the profile is new and empty, there are 200 tabs, the window is narrow, it's a private window, there's no network? |
+| 8 | **Business & meta** | Who is this for, how often would they meet it, what does success look like, what would make this *not* worth shipping? |
 
 Treat domains as distinct *modes of attention*, not categories to file ideas into. Switching domains forces your generator out of local-minimum thinking.
 
@@ -102,7 +133,8 @@ Format:
 Pick **1-2 specific framings** that would survive a PM spec. Each framing:
 
 - Restates the feature as a one-sentence pitch (user, problem, outcome)
-- Names the tool(s) and artifact(s) involved
+- Smart Window: names the tool(s) and artifact(s) involved
+- Classic window: names where it lives, the data it reads, and whether it needs a local build or can be an extension
 - Names the riskiest assumption
 
 Format:
@@ -110,8 +142,11 @@ Format:
 ```
 ### Framing A: [name]
 - Pitch: [one sentence]
-- Tools: [names]
-- Artifacts: [names]
+- Tools: [names]                          (Smart Window)
+- Artifacts: [names]                      (Smart Window)
+- Where it lives: [part of Firefox]       (classic window)
+- Data: [sources]                         (classic window)
+- Build type: [local build or extension]  (classic window)
 - Riskiest assumption: [what could make this a bad idea]
 ```
 
@@ -129,16 +164,17 @@ End with a **5-10 item open-questions list** the user (or PM) should weigh in on
 # Brainstorm: [feature seed name]
 
 **Date:** [iso]
+**Window:** [Smart Window | classic window | classic window, extension]
 **Seed:** "[verbatim from idea.md]"
 **Interpretation:** [the one you brainstormed against]
 **Platform fit notes:** [any anchor concerns, or "OK"]
 
 ## Raw ideas (N total, rotating across 8 domains)
 
-D1 — Tool surface
+D1 — [domain 1 for this window]
 - ...
 
-D2 — Artifact form
+D2 — [domain 2 for this window]
 - ...
 
 [...continue through D8...]
@@ -166,7 +202,7 @@ D2 — Artifact form
 ## Rules
 
 - **Rotate domains every 10 ideas.** No more than 10 ideas in any single domain. This is the anti-bias rule — don't soften it.
-- **Reject platform misfits silently.** Don't waste output on ideas that can't ship in Smart Window.
+- **Reject platform misfits silently.** Don't waste output on ideas that can't work in the window you picked.
 - **One line per idea.** Long descriptions kill the generative momentum. The promising-threads section is where you elaborate.
 - **Two framings, not five.** A brainstorm with 5 framings has decided nothing. Pick the two you'd actually pitch.
 - **Don't write the spec.** The PM agent does that. You produce ideas and framings; they decide the contract.

@@ -1,8 +1,8 @@
 {
   "name": "prototype-qa",
-  "description": "QA agent that validates Firefox prototypes end-to-end via Marionette.",
+  "description": "QA agent that validates Firefox prototypes end-to-end via Marionette, in Smart Window, the classic window or an extension.",
   "version": "3.4.0",
   "author": {"name": "joliehuangdev"},
   "license": "MIT",
-  "keywords": ["firefox", "smart-window", "prototyping", "qa", "marionette", "testing"]
+  "keywords": ["firefox", "smart-window", "classic-window", "new-tab", "browser-extension", "prototyping", "qa", "marionette", "testing"]
 }

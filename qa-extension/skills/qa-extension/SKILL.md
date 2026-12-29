@@ -1,12 +1,14 @@
 ---
 name: qa-extension
 description: Use this skill when the user wants to test, debug, or fix a Firefox browser extension. Triggers on phrases like "test my extension", "debug extension", "fix extension", "qa extension", "run extension tests", or any request to load, validate, or iterate on a Firefox extension until tests pass.
-version: 1.0.0
+version: 1.1.0
 ---
 
 # QA Extension
 
 Automates the loop of loading a Firefox extension, running tests, debugging failures, fixing the code, and repeating until all tests pass.
+
+This is for an extension you already have. If the extension is a `/prototype` run (its folder is in `<project_root>/extensions/` and has a `run.command`), use `/prototype-qa` instead: it starts the extension in its own test profile and checks the demo steps.
 
 ## Workflow
 
@@ -70,7 +72,8 @@ When all tests pass, report:
 |---|---|---|
 | Permission denied | Missing permission in `manifest.json` | Add to `permissions` array |
 | Content script not injecting | Wrong `matches` pattern | Fix URL pattern in manifest |
-| Background script crash | Manifest V3 service worker issue | Check `background.service_worker` |
+| Background script never runs | Manifest only sets `background.service_worker`, which Firefox doesn't use | Set `background.scripts` |
+| Background script loses its state | It stops when idle (Manifest V3) | Keep state in `browser.storage`, not in variables |
 | CSP violation | Inline script or unsafe eval | Remove inline JS, use external files |
 | `browser` API undefined | Running outside extension context | Use `typeof browser !== 'undefined'` guard |
 | Extension not reloading | Cached old version | `web-ext run` auto-reloads; hard reload with `Ctrl+Shift+R` |
@@ -81,7 +84,8 @@ Before running tests, verify `manifest.json`:
 - `manifest_version`: use `2` or `3` (check compatibility)
 - `permissions`: includes all APIs the extension uses
 - `content_scripts.matches`: correct URL patterns
-- `background`: correct key for MV2 (`scripts`) vs MV3 (`service_worker`)
+- `background`: use `scripts`, in Manifest V2 and V3. Chrome's `service_worker` key doesn't work in Firefox
+- `browser_specific_settings.gecko.id`: set it, or storage is lost each time the extension is loaded
 - `web_accessible_resources`: lists any files injected into pages
 
 ## Tips
@@ -89,4 +93,4 @@ Before running tests, verify `manifest.json`:
 - Use `web-ext lint` to catch manifest and code issues before running full tests
 - Check the Firefox Browser Console (`Ctrl+Shift+J`) and extension DevTools for runtime errors
 - `about:debugging#/runtime/this-firefox` shows loaded extensions and lets you inspect background scripts
-- For Playwright tests against a real browser with extension: use `firefox` channel with `--load-extension` flag
+- Playwright can't load an extension into Firefox (`--load-extension` is Chrome only). To test with the extension loaded, use `web-ext run`, or Selenium's `install_addon(path, temporary=True)`

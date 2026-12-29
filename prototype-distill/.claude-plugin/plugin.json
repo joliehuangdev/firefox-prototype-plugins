@@ -1,8 +1,8 @@
 {
   "name": "prototype-distill",
-  "description": "Compresses Firefox codebase context into a focused build reference for the engineer agent.",
+  "description": "Compresses Firefox code (Smart Window or classic window) into a focused build reference for the engineer agent.",
   "version": "3.4.0",
   "author": {"name": "joliehuangdev"},
   "license": "MIT",
-  "keywords": ["firefox", "smart-window", "prototyping", "context-compression"]
+  "keywords": ["firefox", "smart-window", "classic-window", "new-tab", "prototyping", "context-compression"]
 }

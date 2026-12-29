@@ -2,6 +2,8 @@
 
 Automates loading, testing, debugging, and fixing a Firefox browser extension in a loop until all tests pass.
 
+Use it for an extension you already have. To turn an idea into a new extension, use [`/prototype`](../README.md), which builds it and tests it with `/prototype-qa`.
+
 ## Install
 
 ```bash
